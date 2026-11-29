@@ -46,7 +46,8 @@ wezterm = { target = "$HOME/.config/wezterm", type = "symbolic", recurse = false
 "tools/modern-web-guidance/modern-web-guidance" = "$HOME/.pixi/bin/modern-web-guidance"
 # Coast (作業ログ) の CLI ラッパ。実体は .app 同梱バイナリで pixi global に入らない。
 "tools/coast/coast" = "$HOME/.pixi/bin/coast"
-"claude/agents" = { target = "$HOME/.claude/agents", type = "symbolic", recurse = false }
+# エージェントは 1 ファイルずつ張る。~/.claude/agents を実体のディレクトリにして、agent-profile の agent-sync も同じ場所に張れるようにする。
+"claude/agents" = { target = "$HOME/.claude/agents", type = "symbolic", recurse = true }
 "claude/output-styles" = { target = "$HOME/.claude/output-styles", type = "symbolic", recurse = false }
 "claude/ccstatusline/settings.json" = "$HOME/.config/ccstatusline/settings.json"
 
