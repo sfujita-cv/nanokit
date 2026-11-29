@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bootstrap script for Lambda Cloud instances.
-# Usage: curl -fsSL https://raw.githubusercontent.com/DenDen047/nanokit/main/bootstrap-lambda.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/sfujita-cv/nanokit/main/bootstrap-lambda.sh | bash
 
 set -e
 
@@ -67,7 +67,7 @@ if [[ -d "${NANOKIT_DIR}" ]]; then
     ok "nanokit already cloned"
 else
     step "Cloning nanokit..."
-    gh repo clone DenDen047/nanokit "${NANOKIT_DIR}"
+    gh repo clone sfujita-cv/nanokit "${NANOKIT_DIR}"
 fi
 
 step "Running nanokit install..."
