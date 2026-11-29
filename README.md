@@ -57,7 +57,7 @@ pixi global install git
 **Using 🔀 git:**
 
 ```bash
-git clone https://github.com/DenDen047/nanokit.git
+git clone https://github.com/sfujita-cv/nanokit.git
 cd nanokit
 ```
 
@@ -73,14 +73,14 @@ gh auth login
 ```
 
 ```bash
-gh repo clone DenDen047/nanokit
+gh repo clone sfujita-cv/nanokit
 cd nanokit
 ```
 
 **Using 🔀 git:**
 
 ```bash
-git clone https://github.com/DenDen047/nanokit.git
+git clone https://github.com/sfujita-cv/nanokit.git
 cd nanokit
 ```
 
