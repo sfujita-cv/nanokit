@@ -21,7 +21,6 @@
 `~/.codex/config.toml` は dotter 管理外の state)。登録先はサービスで分ける。
 
 - **`scrapling` / `zotero` / `deepwiki` / `exa`** — `agent-config-sync` が入っている CLI すべて (Claude Code / Codex / Antigravity の user scope) へ登録する。Antigravity では `~/.gemini/config/hooks.json` の SessionStart hook が zotero / scrapling / workspace-personal / workspace-work を起動する (claude-settings の frogiraffe などが使う)。`deepwiki` と `exa` はリモート HTTP MCP でキー不要、常駐プロセスを持たない。
-- **`tripo`** — Tripo Studio の 3D 生成 (`https://msapi.tripo3d.ai/mcp`)。`agent-config-sync` が Claude Code・Codex・Antigravity の user scope へ登録する。契約中の Studio クレジットを使い、API キーは要らない。認可はクライアントごとに 1 回ずつ行う (Claude Code は `/mcp` で tripo を選んで Authenticate、Codex は `codex mcp login tripo`)。認可は 30 日もち、使い続ければ延びる。
 - **`moneyforward`** — マネーフォワード ME の家計・資産を読むだけの MCP。実体は自宅の Proxmox の LXC 215 にあり、`ssh moneyforward` で起動する stdio サーバー (鍵はこのサーバーしか起動できない)。`agent-config-sync` が各 CLI の user scope へ登録するが、`~/.ssh/moneyforward_ed25519` がある Mac だけに限る。CT の作り方と鍵は frogiraffe の `homelab/ct/moneyforward/`。
 - **`blender`** — Blender のあるホストでは `agent-config-sync` が Claude Code・Codex・Antigravity に同じ stdio サーバーを登録する。各クライアントは pixi 経由で起動し、開いている Blender のアドオンに `127.0.0.1:9876` で接続する。
 - **`workspace-*`** — Claude 個人アカウントの user scope のみ。Codex と Antigravity の user scope へは入れない (認証境界は claude-settings の project adapter が維持する)。

@@ -214,9 +214,6 @@ sync_shared_mcps() {
     # Agent Reach が推す Exa 検索。upstream は npm の mcporter 経由で呼ぶが、
     # 実体はキー不要の HTTP MCP なので両クライアントへ直接登録する。
     register_shared_http_mcp exa "https://mcp.exa.ai/mcp" "$diff_only"
-    # Tripo Studio: 3D generation on the paid Studio credits. Each client signs in once over OAuth
-    # (Claude Code: /mcp, Codex: codex mcp login tripo); no API key or client ID is needed.
-    register_shared_http_mcp tripo "https://msapi.tripo3d.ai/mcp" "$diff_only"
     # GUI clients may not inherit the shell PATH. Resolve pixi at registration time.
     if command -v blender >/dev/null || [[ -d /Applications/Blender.app ||
           -d "$HOME/Library/Application Support/Blender" || -d "${XDG_CONFIG_HOME:-$HOME/.config}/blender" ||
