@@ -149,6 +149,7 @@ flowchart TB
 |---|---|---|---|---|
 | `SessionStart` | `*` | `zotero` / `workspace-personal` / `workspace-hdt` / `workspace-work` / `scrapling` の各 `*-server.sh start` | 常駐 MCP を冪等起動 | 不可視（出力無視） |
 | `PreToolUse` | `Bash` | `orca-tab-worktree-guard.py` | Orca のブラウザを `--worktree` なしで開く呼び出しを止め、この会話のワークスペースの指定を教える (省くと画面で選ばれている別のワークスペースに開く) | exit 2 で差し戻し |
+| `PreToolUse` | `Bash` | `gh-merge-ci-guard.py` | `gh pr merge` と `gh api .../pulls/<n>/merge` の前に `gh pr checks` を見て、check が実行中・失敗・未登録（PR か最後の commit が 10 分以内）なら止める。同じコマンドで push してから merge するのも止める | exit 2 で差し戻し |
 | `PostToolUse` | `Write\|Edit\|MultiEdit\|Bash` | `vision-reminder.sh` | 編集・プロット後にスクショ目視を促す | system-reminder（クールダウン付） |
 | `SessionEnd` | `*` | `memory-extract.sh` | 個人メモリへ無音抽出（detached `claude -p`） | **完全に不可視** |
 
