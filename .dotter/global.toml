@@ -27,6 +27,7 @@ wezterm = { target = "$HOME/.config/wezterm", type = "symbolic", recurse = false
 "claude/scripts/karpathy-reminder.sh" = "$HOME/.claude/scripts/karpathy-reminder.sh"
 "claude/scripts/vision-reminder.sh" = "$HOME/.claude/scripts/vision-reminder.sh"
 "claude/scripts/orca-tab-worktree-guard.py" = "$HOME/.claude/scripts/orca-tab-worktree-guard.py"
+"claude/scripts/gh-merge-ci-guard.py" = "$HOME/.claude/scripts/gh-merge-ci-guard.py"
 "claude/scripts/memory-extract.sh" = "$HOME/.claude/scripts/memory-extract.sh"
 "claude/scripts/prose-lint.py" = "$HOME/.claude/scripts/prose-lint.py"
 "claude/scripts/agent-config-sync-reconnect.sh" = "$HOME/.claude/scripts/agent-config-sync-reconnect.sh"

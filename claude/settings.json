@@ -129,6 +129,11 @@
             "type": "command",
             "command": "python3 ~/.claude/scripts/orca-tab-worktree-guard.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/scripts/gh-merge-ci-guard.py",
+            "timeout": 40
           }
         ]
       }
