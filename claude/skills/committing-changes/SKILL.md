@@ -134,7 +134,7 @@ Implications: 旧 iterative-* 参照を更新、cto-briefing 表現は触らず
 
 Bash system-prompt の "Committing changes with git" 節と競合するため、以下も併用すると確実:
 
-1. **PreToolUse hook**: Bash command が `git commit` を含むときに「本 skill を invoke せよ」の system-reminder を注入する (`karpathy-reminder.sh` 同型)。
+1. **PreToolUse hook**: Bash command が `git commit` を含むときに「本 skill を invoke せよ」の system-reminder を注入する。
 2. **memory feedback**: 「commit を作る前に必ず本 skill を Skill() で invoke する」を `~/.claude/projects/.../memory/feedback_*.md` に書く (既に保存済)。
 
 これらが揃って初めて 100% activation が保証される。description の改善は確率の引き上げに留まる。

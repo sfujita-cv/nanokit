@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 配色は OS の設定に従う。右上のボタンで切り替えたときだけ localStorage に残し、ここで描画前に当てる -->
+<meta name="color-scheme" content="light dark">
+<script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem('report-color-scheme')??'light dark'}catch(e){}</script>
 <title>[題目]</title>
 <!-- 調査報告型 (patterns/research-report.md)。書体はデザインで決めたもの。読めないときは後ろに並べた system フォントで表示する -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,18 +14,23 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap">
 <style>
 :root{
-  --ink:#161616; --muted:#4A4A48; --cite:#5B2E9E; --cite-hover:#3E1D70; --warn:#A34A00;
-  --hi:#1E6B3A; --mid:#8A5A00; --lo:#B3261E; --lo-bg:#FCEDEA; --mark:#FFE7A0;
-  --fig-bg:#F7F6F3; --fig-box:#E8E5DE; --fig-line:#8C8A84; --rule:#D9D6CF;
+  /* 配色。light-dark(ライト, ダーク)。ダークの値は Design キャンバスの HTML 版で決めたもの */
+  --bg:light-dark(#fff,#151514); --ink:light-dark(#161616,#E8E6E1); --line:light-dark(#161616,#C9C7C1); --muted:light-dark(#4A4A48,#A8A6A0);
+  --cite:light-dark(#5B2E9E,#B79CF0); --cite-hover:light-dark(#3E1D70,#D4C4F8); --warn:light-dark(#A34A00,#E8964A);
+  --hi:light-dark(#1E6B3A,#6CC28A); --mid:light-dark(#8A5A00,#E0B050); --lo:light-dark(#B3261E,#F08A80); --lo-bg:light-dark(#FCEDEA,#3B2523); --mark:light-dark(#FFE7A0,#43380F);
+  --fig-bg:light-dark(#F7F6F3,#1D1D1B); --fig-box:light-dark(#E8E5DE,#2F2E2B); --fig-line:light-dark(#8C8A84,#9A9892); --rule:light-dark(#D9D6CF,#3A3936);
+  --shadow:light-dark(rgba(22,22,22,.16),rgba(0,0,0,.55));
   --serif:"Libertinus Serif","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;
   --sans:"Libertinus Sans","Zen Kaku Gothic Antique","Hiragino Sans","Yu Gothic",sans-serif;
   --mono:"Inconsolata","Zen Kaku Gothic Antique",ui-monospace,monospace;
   --emoji:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;
-  color-scheme:light;
+  color-scheme:light dark;
 }
+:root:has(>head>meta[name="color-scheme"][content="light"]){color-scheme:light}
+:root:has(>head>meta[name="color-scheme"][content="dark"]){color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:80px}
-body{margin:0;background:#fff;color:var(--ink);font-family:var(--serif);font-kerning:normal;line-break:strict;text-spacing-trim:trim-start;text-autospace:normal}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-kerning:normal;line-break:strict;text-spacing-trim:trim-start;text-autospace:normal}
 a{color:var(--cite)} a:hover{color:var(--cite-hover)}
 .sans{font-family:var(--sans)} .mono{font-family:var(--mono)}
 .emo{font-family:var(--emoji);font-weight:400;font-style:normal}
@@ -30,16 +38,18 @@ a{color:var(--cite)} a:hover{color:var(--cite-hover)}
 .lbl{font-family:var(--sans);font-size:12px;line-height:1.5;letter-spacing:.12em;color:var(--muted)}
 
 /* 前付け */
-.series{padding-right:112px;font-family:var(--sans);font-size:13px;line-height:1.5;letter-spacing:.08em;color:var(--muted)}
+.series{padding-right:164px;font-family:var(--sans);font-size:13px;line-height:1.5;letter-spacing:.08em;color:var(--muted)}
 h1{margin:12px 0 0;font-family:var(--sans);font-size:34px;line-height:1.35;font-weight:700;letter-spacing:.01em;text-wrap:balance}
 .subtitle{margin-top:6px;font-family:var(--sans);font-size:18px;line-height:1.5;color:var(--muted)}
-.meta{margin-top:28px;padding:16px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px 32px;font-family:var(--sans);font-size:14px;line-height:1.6}
+.meta{margin-top:28px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px 32px;font-family:var(--sans);font-size:14px;line-height:1.6}
 .meta>div{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .meta .who b{letter-spacing:.06em}
 .meta .role{color:var(--muted)}
-.status{border:1px solid var(--ink);padding:1px 8px}
+.status{border:1px solid var(--line);padding:1px 8px}
 .abstract{margin-top:36px;display:flex;flex-direction:column;gap:8px}
 .abstract>div{font-family:var(--sans);font-size:16.5px;line-height:1.9;text-wrap:pretty}
+.audio-summary{margin-top:28px;display:flex;flex-direction:column;gap:8px}
+.audio-summary audio{width:100%;max-width:560px}
 .keys{margin:24px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px 32px;font-family:var(--sans);font-size:14px;line-height:1.7}
 .keys dt{font-weight:700} .keys dd{margin:2px 0 0}
 .keys .note{grid-column:1/-1;color:var(--muted)}
@@ -48,7 +58,7 @@ h1{margin:12px 0 0;font-family:var(--sans);font-size:34px;line-height:1.35;font-
 main{margin-top:8px}
 main p{margin:0 0 1em;font-size:17px;line-height:1.9;text-wrap:pretty}
 main ul,main ol.list{margin:0 0 1em;padding-left:1.4em;font-size:17px;line-height:1.9}
-h2{margin:56px 0 14px;padding-top:14px;border-top:1px solid var(--ink);font-family:var(--sans);font-size:22px;line-height:1.4;font-weight:700;letter-spacing:.02em}
+h2{margin:56px 0 14px;padding-top:14px;border-top:1px solid var(--line);font-family:var(--sans);font-size:22px;line-height:1.4;font-weight:700;letter-spacing:.02em}
 h3{margin:28px 0 8px;font-family:var(--sans);font-size:18px;line-height:1.5;font-weight:700}
 .n{display:inline-block;min-width:1.6em;font-family:var(--sans)}
 h3 .n{min-width:2.4em}
@@ -64,20 +74,20 @@ h2 .n.app{min-width:3.4em}
 body.hl-on .hl{background:var(--mark)}
 
 /* 図表 */
-figure{margin:28px 0;display:flex;flex-direction:column;gap:12px}
-.fig-body{background:var(--fig-bg);padding:32px 24px;overflow-x:auto;text-align:center}
+figure{min-width:0;margin:28px 0;display:flex;flex-direction:column;gap:12px}
+.fig-body{min-width:0;background:var(--fig-bg);padding:32px 24px;overflow-x:auto;text-align:center}
 .fig-body img{max-width:100%;height:auto}
 .cap,caption{font-family:var(--sans);font-size:14px;line-height:1.7;text-align:left}
 .cap b,caption b{margin-right:.6em}
 .tbl-wrap{overflow-x:auto;margin:24px 0}
 .tbl{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:14px;line-height:1.6}
 .tbl caption{caption-side:top;padding-bottom:8px}
-.tbl thead th{text-align:left;font-weight:700;padding:6px 10px;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink);vertical-align:bottom}
+.tbl thead th{text-align:left;font-weight:700;padding:6px 10px;border-top:1.5px solid var(--line);border-bottom:1px solid var(--line);vertical-align:bottom}
 .tbl td{padding:6px 10px;vertical-align:top;text-align:left}
-.tbl tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
-.tbl:has(tfoot) tbody tr:last-child td{border-bottom:1px solid var(--ink)}
-.tbl tfoot td{padding:6px 10px;border-bottom:1.5px solid var(--ink);font-weight:700}
-.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tbody tr:last-child td{border-bottom:1.5px solid var(--line)}
+.tbl:has(tfoot) tbody tr:last-child td{border-bottom:1px solid var(--line)}
+.tbl tfoot td{padding:6px 10px;border-bottom:1.5px solid var(--line);font-weight:700}
+.num,.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* 参考文献 */
 .refkey{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:4px;margin:0 0 12px;font-family:var(--sans);font-size:14px;line-height:1.6;color:var(--muted)}
@@ -89,34 +99,47 @@ figure{margin:28px 0;display:flex;flex-direction:column;gap:12px}
 .tag{font-family:var(--sans);font-weight:700;white-space:nowrap}
 .tag.hi{color:var(--hi)} .tag.mid{color:var(--mid)} .tag.lo{color:var(--lo)}
 
-/* 目次と検証の補助 (右上のボタンで開く) */
-.toc-btn{position:fixed;top:16px;right:16px;z-index:20;min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(22,22,22,.12)}
-#toc-panel{position:fixed;inset:72px 16px auto auto;margin:0;width:320px;max-width:calc(100% - 32px);max-height:75vh;overflow-y:auto;background:#fff;color:var(--ink);border:1px solid var(--ink);box-shadow:0 8px 24px rgba(22,22,22,.16);padding:16px 20px 20px;font-family:var(--sans);font-size:14px;line-height:1.6}
+/* 右上のボタン: 配色の切り替えと、目次と検証の補助 */
+.tools{position:fixed;top:16px;right:16px;z-index:20;display:flex;gap:8px}
+.theme-btn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px var(--shadow)}
+.theme-btn>span{display:inline-flex}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* いま見えている配色の逆を出す。JS が動かなくても OS の設定どおりに出る */
+.theme-btn .to-light{display:none}
+@media (prefers-color-scheme:dark){
+  :root:not(:has(>head>meta[name="color-scheme"][content="light"])) .theme-btn .to-light{display:inline-flex}
+  :root:not(:has(>head>meta[name="color-scheme"][content="light"])) .theme-btn .to-dark{display:none}
+}
+:root:has(>head>meta[name="color-scheme"][content="dark"]) .theme-btn .to-light{display:inline-flex}
+:root:has(>head>meta[name="color-scheme"][content="dark"]) .theme-btn .to-dark{display:none}
+.toc-btn{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px var(--shadow)}
+#toc-panel{position:fixed;inset:72px 16px auto auto;margin:0;width:320px;max-width:calc(100% - 32px);max-height:75vh;overflow-y:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow);padding:16px 20px 20px;font-family:var(--sans);font-size:14px;line-height:1.6}
 #toc-panel:is(:popover-open,.\:popover-open){display:flex;flex-direction:column;gap:16px}
 .toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .toc a{display:flex;align-items:center;min-height:40px;color:var(--ink);text-decoration:none}
 .toc a:hover{color:var(--cite);text-decoration:underline}
-.aid{border-top:1px solid var(--ink);padding-top:14px;display:flex;flex-direction:column;gap:12px}
-.aid button{min-height:44px;padding:8px 14px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-family:var(--sans);font-size:14px;font-weight:700;text-align:left;cursor:pointer}
-.aid button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.aid{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.aid button{min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.aid button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px}
 .legend .cf,.legend .flag{margin:0}
 
 /* 出典にポインタを重ねたときの文献カード (script が参考文献から作る) */
-#cite-card{position:absolute;z-index:30;width:360px;max-width:calc(100vw - 32px);padding:12px 14px;background:#fff;border:1px solid var(--ink);box-shadow:0 8px 24px rgba(22,22,22,.16);font-size:14px;line-height:1.65;text-align:left}
+#cite-card{position:absolute;z-index:30;width:360px;max-width:calc(100vw - 32px);padding:12px 14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow);font-size:14px;line-height:1.65;text-align:left}
 #cite-card[hidden]{display:none}
 #cite-card.lo{background:var(--lo-bg)}
 #cite-card .ph{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-family:var(--sans);font-size:13px;line-height:1.4}
 #cite-card .pj{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule);font-family:var(--sans);font-size:13px}
 
-footer{margin-top:80px;border-top:1px solid var(--ink)}
+footer{margin-top:80px;border-top:1px solid var(--line)}
 footer .wrap{padding-top:20px;padding-bottom:48px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-family:var(--sans);font-size:13px;line-height:1.6;color:var(--muted)}
 footer .colophon{font-family:"Libertinus Serif",serif;font-style:italic}
 
 /* 印刷版: A4 二段組 */
 @page{size:A4;margin:17mm 17mm 20mm}
 @media print{
-  .toc-btn,#toc-panel,#cite-card,.keys .note,.screen-only{display:none!important}
+  :root{color-scheme:light!important}
+  .tools,#toc-panel,#cite-card,.keys .note,.screen-only{display:none!important}
   .wrap{max-width:none;padding:0}
   h1{font-size:20pt} .subtitle{font-size:11pt}
   .meta,.keys{font-size:9pt} .abstract>div{font-size:9.5pt;line-height:1.6}
@@ -136,7 +159,10 @@ footer .colophon{font-family:"Libertinus Serif",serif;font-style:italic}
 </head>
 <body>
 
+<div class="tools">
+<button type="button" class="theme-btn"><span class="to-dark"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span class="vh">ダークモードに切り替える</span></span><span class="to-light"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="vh">ライトモードに切り替える</span></span></button>
 <button type="button" class="toc-btn" popovertarget="toc-panel" aria-expanded="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="toc-label">目次</span></button>
+</div>
 <div id="toc-panel" popover>
   <nav class="toc" aria-label="目次">
     <span class="lbl">目次</span>
@@ -181,7 +207,7 @@ footer .colophon{font-family:"Libertinus Serif",serif;font-style:italic}
 
   <figure class="wide">
     <div class="fig-body">
-      <!-- 図1。結論を一枚で描けるならそれを、描けなければ結論に至った論理の構造を描く。editorial-diagrams で作り assets/ に置く -->
+      <!-- 図1。結論を一枚で描けるならそれを、描けなければ結論に至った論理の構造を描く。editorial-diagrams で幅 840 px、図中の文字 14 px の 1 サイズの SVG として作り assets/ に置く。複合図にしない (patterns/research-report.md「図の作り方」) -->
       <a href="assets/[YYYY-MM-DD_topic]-fig1.svg"><img src="assets/[YYYY-MM-DD_topic]-fig1.svg" alt="[図1の内容を一文で]"></a>
     </div>
     <figcaption class="cap"><b>図 1.</b>[本文を読まなくても分かる説明文。何を描いた図で、どう読むかまで書く]</figcaption>
@@ -191,6 +217,10 @@ footer .colophon{font-family:"Libertinus Serif",serif;font-style:italic}
     <span class="lbl">要旨</span>
     <div>[最初の1〜2文で、読み手の判断を動かす一点を言い切る。次にそれが成り立たなくなる条件、続けて一番効く根拠を2〜3個。300〜600字]</div>
   </section>
+
+  <!-- 音声の要約。仕上げで scripts/report_audio.py が下の印の間に再生欄を書き込む。手で書かない (patterns/research-report.md「音声の要約」) -->
+  <!-- report-audio:start -->
+  <!-- report-audio:end -->
 
   <dl class="keys">
     <div><dt>調査の問い</dt><dd>[問いを一文で。読み手が次に何を決めるかが分かるように]</dd></div>
@@ -301,6 +331,23 @@ footer .colophon{font-family:"Libertinus Serif",serif;font-style:italic}
     btn.querySelector('.toc-label').textContent = open ? '閉じる' : '目次';
   });
   panel.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', () => panel.hidePopover()));
+
+  // 配色: OS の設定が既定。押すといま見えている配色の逆にし、OS と違うときだけ localStorage に残す
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  const sys = matchMedia('(prefers-color-scheme: dark)');
+  const theme = document.querySelector('.theme-btn');
+  const shown = () => (meta.content === 'light' || meta.content === 'dark') ? meta.content : (sys.matches ? 'dark' : 'light');
+  const label = () => { theme.title = shown() === 'dark' ? 'ライトモードに切り替える' : 'ダークモードに切り替える'; };
+  theme.addEventListener('click', () => {
+    const next = shown() === 'dark' ? 'light' : 'dark';
+    const follow = next === (sys.matches ? 'dark' : 'light');
+    meta.content = follow ? 'light dark' : next;
+    try { follow ? localStorage.removeItem('report-color-scheme') : localStorage.setItem('report-color-scheme', next); } catch (e) {}
+    label();
+  });
+  sys.addEventListener('change', label);
+  addEventListener('storage', (e) => { if (e.key === 'report-color-scheme') { meta.content = e.newValue ?? 'light dark'; label(); } });
+  label();
 
   // 検証が必要な記述の強調
   const hl = document.getElementById('hl-toggle');

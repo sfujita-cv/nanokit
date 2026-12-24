@@ -19,7 +19,7 @@ description: >
 | 普通のレビュー (uncommitted / ブランチ diff) | `/codex:review` (`--background` 推奨、ブランチは `--base <ref>`) |
 | 観点を指定して攻めるレビュー | `/codex:adversarial-review <focus テキスト>` |
 | バックグラウンドジョブの確認 / 結果 / 中止 | `/codex:status` `/codex:result` `/codex:cancel` |
-| lgtm-loop の継続レビュー (同じ会話で続ける) | 本 skill ではなく `codex exec` / `codex exec resume` を直接呼ぶ (lgtm-loop に内蔵) |
+| 同じ会話で続けるレビュー | 本 skill ではなく `codex exec` / `codex exec resume` を直接呼ぶ |
 
 ## 自然文で頼まれたときの動き
 

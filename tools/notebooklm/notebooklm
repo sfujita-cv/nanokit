@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Gemini Notebook（旧 NotebookLM）の非公式 CLI (`notebooklm`) のラッパ。pixi global にしない理由は ./pixi.toml。
+# dotter が ~/.pixi/bin/notebooklm に置く。
+set -euo pipefail
+
+# dotter の symlink 経由でも実体のディレクトリを引く。古い macOS の BSD readlink には -f が無いので手で辿る。
+src="${BASH_SOURCE[0]}"
+while [ -L "$src" ]; do
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+done
+here="$(cd -P "$(dirname "$src")" && pwd)"
+
+# 初回は pixi.lock から env を作る。ログイン情報はリポジトリの外 (~/.notebooklm/profiles/<profile>/) にある。
+exec pixi run --manifest-path "$here/pixi.toml" notebooklm "$@"

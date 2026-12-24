@@ -15,7 +15,7 @@ from pathlib import Path
 NANOKIT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_SOURCE = NANOKIT_ROOT / "codex" / "config.toml"
 RULES_SOURCE = NANOKIT_ROOT / "codex" / "rules"
-INSTRUCTIONS_SOURCE = NANOKIT_ROOT / "claude" / "CLAUDE.md"
+INSTRUCTIONS_SOURCE = NANOKIT_ROOT / "claude" / "AGENTS.md"
 SKILLS_SOURCE = NANOKIT_ROOT / "claude" / "skills"
 SETTINGS_SOURCE = NANOKIT_ROOT / "claude" / "settings.json"
 ANTIGRAVITY_SOURCE = NANOKIT_ROOT / "antigravity"

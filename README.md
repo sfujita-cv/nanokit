@@ -393,11 +393,11 @@ curl -fsSL https://claude.ai/install.sh | bash
 
 This will:
 1. Symlink Claude-specific settings from `nanokit/claude/` to `~/.claude/` with dotter.
-2. Link `claude/CLAUDE.md` to `~/.codex/AGENTS.md` and `~/.gemini/config/AGENTS.md` (Antigravity).
+2. Link `claude/AGENTS.md` to `~/.codex/AGENTS.md` and `~/.gemini/config/AGENTS.md` (Antigravity).
 3. Link every `claude/skills/*/SKILL.md` directory to `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`.
 4. Upsert portable keys from `codex/config.toml` into the stateful `~/.codex/config.toml` without touching host-specific sections.
 5. Link nanokit-managed Codex command rules from `codex/rules/*.rules` into `~/.codex/rules/`.
-6. Register client-safe HTTP MCPs (`scrapling`, `zotero`, `deepwiki`, `exa`) in every installed CLI (Claude Code, Codex, Antigravity).
+6. Register client-safe HTTP MCPs (`scrapling`, `zotero`, `deepwiki`, `exa`, `tripo`) in every installed CLI (Claude Code, Codex, Antigravity).
 7. Link `antigravity/rules/*.md` into `~/.gemini/config/rules/` and merge the named hooks in `antigravity/hooks.json` into `~/.gemini/config/hooks.json`.
 8. Register Claude Code plugin marketplaces and plugins.
 
@@ -428,7 +428,7 @@ claude plugin install everything-claude-code@everything-claude-code
 | File | Description |
 |------|-------------|
 | `claude/settings.json` | Global settings (hooks, env vars, plugins, statusLine) |
-| `claude/CLAUDE.md` | Global instructions for Claude Code, Codex, and Antigravity |
+| `claude/AGENTS.md` | Global instructions for Claude Code (via `~/.claude/CLAUDE.md`), Codex, and Antigravity |
 | `claude/skills/*` | Shared skill sources for `~/.claude/skills`, `~/.agents/skills`, and `~/.gemini/config/skills` |
 | `codex/config.toml` | Portable Codex top-level settings |
 | `codex/rules/*.rules` | Global Codex command rules linked into `~/.codex/rules/` |
@@ -436,7 +436,7 @@ claude plugin install everything-claude-code@everything-claude-code
 | `antigravity/rules/personal-memory.md` | Antigravity rule that inlines the personal memory index (`MEMORY.md`) |
 | `antigravity/hooks.json` | Antigravity `SessionStart` hooks that start the resident MCP servers |
 | `claude/scripts/zotero-mcp-server.sh` | Zotero MCP server lifecycle script |
-| `claude/scripts/nanokit-upgrade.sh` | Upstream update runner behind `./nanokit upgrade` (see `CLAUDE.md`) |
+| `claude/scripts/nanokit-upgrade.sh` | Upstream update runner behind `./nanokit upgrade` (see `AGENTS.md`) |
 
 Plugin-managed files and runtime data remain outside this synchronization. A non-symlink path or a foreign symlink with the same skill name is treated as a collision and is never overwritten.
 

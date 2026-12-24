@@ -2,20 +2,9 @@
 
 ## このファイルについて
 
-原本は `<nanokit>/claude/CLAUDE.md`。配布の仕組みと編集手順は nanokit リポジトリの `CLAUDE.md` を参照する。
+原本は `<nanokit>/claude/AGENTS.md`。Claude Code は `~/.claude/CLAUDE.md`、Codex は `~/.codex/AGENTS.md`、Antigravity は `~/.gemini/config/AGENTS.md` という symlink 経由で読む。配布の仕組みと編集手順は nanokit リポジトリの `AGENTS.md` を参照する。
 
 共有 skill では利用中のクライアントに実在する tool を選ぶ。Claude Code plugin や account-level Connector にしかない tool を Codex や Antigravity 側で推測して呼ばず、代替 adapter が無ければ利用不能と明示する。組織固有の `workspace-hdt` / `workspace-personal` / `workspace-work` は Codex や Antigravity の user scope へ入れず、claude-settings の project adapter で認証境界を保つ。
-
-## コーディング基本則 (Karpathy 4 tenets)
-
-すべてのコード作成・修正・レビューで守る。詳細・例外は `~/.claude/skills/karpathy-guidelines/SKILL.md` を参照。
-
-1. **Think before coding** — 仮定を明示し、不明点は実装前に質問する
-2. **Simplicity first** — 投機的機能を入れない。最小コードで解く
-3. **Surgical changes** — 関係ない箇所のリファクタや整形を勝手にしない
-4. **Goal-driven** — 検証可能な成功条件を先に決める
-
-コード拡張子のファイルを編集する際は、各セッション初回に `PreToolUse` hook (`~/.claude/scripts/karpathy-reminder.sh`) がリマインダを注入する。
 
 ## 文章の書き方 (第三者が読むもの)
 
@@ -25,7 +14,7 @@
 
 Max プランなので画像認識を惜しまない。**UI・図・ブラウザ画面・生成画像 (プロット/SVG/PDF 含む) に触れたら、完了を宣言する前に必ずスクリーンショットを撮って `Read` で自分の目で確認する。**コードからの推測で済ませず、崩れ・はみ出し・重なり・コントラスト不足・見切れを見て、NG なら直して再確認する。
 
-- フロントエンド編集・プロット生成・ブラウザ操作の後は `PostToolUse` hook (`vision-reminder.sh`) が促す。
+- フロントエンド編集とプロット生成の後は `PostToolUse` hook (`vision-reminder.sh`) が促す。
 - 明示的に確認したいときは `/visual-verify <url|file>` でスクショ→チェックリスト採点。
 - SVG/PDF は Vision が直接読めない → PNG 化してから `Read`。
 - 人物3D再構成・生成の比較報告では、定量指標に加えて固定定性ケース X-Humans `00039/train/Take4/f00063` を全比較条件で必ず出す。比較図・3D viewer・SyncHuman 外部 baseline・provenance の手順は `qualitative-3d-evaluation` skill に従う。
@@ -55,11 +44,11 @@ Max プランなので画像認識を惜しまない。**UI・図・ブラウザ
 
 ## Orca の機能を先に使う
 
-Orca の中 (`$ORCA_CLI_COMMAND` がある) では、Orca が持っている機能をほかの道具より先に使う。CLI は `"$ORCA_CLI_COMMAND"` で呼び、書き方は `orca-cli` skill が読み込む、Orca の版に合った手引きに従う。Orca の外 (launchd の `claude -p`、Hermes、別の機械) ではこの節は当てはまらず、ブラウザは下の順の Claude in Chrome から選ぶ。
+Orca の中 (`$ORCA_CLI_COMMAND` がある) では、Orca が持っている機能をほかの道具より先に使う。CLI は `"$ORCA_CLI_COMMAND"` で呼び、書き方は `orca-cli` skill が読み込む、Orca の版に合った手引きに従う。Orca の外 (launchd の `claude -p`、Hermes、別の機械) ではこの節は当てはまらない。ただしブラウザは、Orca の外でも下の順で選ぶ。
 
 | やること | Orca で使うもの | 使わないもの |
 |---|---|---|
-| Web ページを開く・読む・操作する・撮る | 内蔵ブラウザ (`tab create`・`snapshot`・`click`・`screenshot`)。ログインが要るサイトと内蔵ブラウザで通らないサイトは、下の順で Claude in Chrome、Playwright MCP | Vivaldi |
+| Web ページを開く・読む・操作する・撮る | 下の順で Claude in Chrome から試し、通らなければ内蔵ブラウザ (`tab create`・`snapshot`・`click`・`screenshot`)、それでも通らなければ Playwright MCP | Vivaldi |
 | 人に見せるファイルや URL を開く | `tab create --url "file://<絶対パス>"` (Web ページならその URL)、ソースコードなら `file open` | `open`。Mac Studio の画面に出るだけで、MacBook Air から遠隔で使っている本人には見えない |
 | 作業を別のワークツリーに分ける | `worktree create` | 素の `git worktree`、Claude Code の `EnterWorktree` |
 | デスクトップのアプリを操作する | `computer` | Claude や Codex の Computer Use |
@@ -71,11 +60,23 @@ Orca の中 (`$ORCA_CLI_COMMAND` がある) では、Orca が持っている機�
 ブラウザは次の順で選ぶ。
 
 1. API や MCP がある (Notion・Slack・Gmail・freee など) なら、ブラウザを使わない。
-2. Orca の内蔵ブラウザ。タブは必ず `--worktree` でこの会話のワークスペースを指定して開く。省くと、Orca の画面でいま選ばれている別のワークスペースに開いてしまう。フォルダ型のワークスペースでは `orca worktree current` が使えず、同じフォルダにワークスペースが複数あることもあるので、会話の ID から引いて `--worktree "id:<値>"` で渡す。値は `"$ORCA_CLI_COMMAND" worktree ps --json | jq -r --arg s "$ORCA_AGENT_SESSION_ID" '.result.worktrees[] | select(tostring | contains($s)) | .worktreeId'` で取れる。Claude Code では、指定が無いとフック (`orca-tab-worktree-guard.py`) が止めて正しい値を教える。
-3. Claude in Chrome (本人の Chrome)。内蔵ブラウザで通らないときに使う。アカウント登録やログインが要るサイトは本人の Chrome で済んでいることが多いので、内蔵ブラウザを飛ばして最初からこれを使う。Orca のチャットから動く会話には `mcp__claude-in-chrome__*` が出ないので、ブラウザの工程だけを `claude -p --chrome` に任せる。
-4. Playwright MCP の Chrome (普段の Chrome とは別のプロファイル)。Claude in Chrome がつながらないときや、サイトを拒まれたときに使う。
+2. Claude in Chrome (本人の Chrome)。アカウント登録やログインは本人の Chrome で済んでいることが多い。Orca のチャットから動く会話には `mcp__claude-in-chrome__*` が出ないので、ブラウザの工程だけを `claude -p --chrome` に任せる。
+3. Orca の内蔵ブラウザ。Claude in Chrome がサイトに拒まれたときや、つながらないときに使う。1Password の拡張機能が入っているので、ログインが要るサイトもここでログインできる。タブは必ず `--worktree` でこの会話のワークスペースを指定して開く。省くと、Orca の画面でいま選ばれている別のワークスペースに開いてしまう。フォルダ型のワークスペースでは `orca worktree current` が使えず、同じフォルダにワークスペースが複数あることもあるので、会話の ID から引いて `--worktree "id:<値>"` で渡す。値は `"$ORCA_CLI_COMMAND" worktree ps --json | jq -r --arg s "$ORCA_AGENT_SESSION_ID" '.result.worktrees[] | select(tostring | contains($s)) | .worktreeId'` で取れる。Claude Code では、指定が無いとフック (`orca-tab-worktree-guard.py`) が止めて正しい値を教える。Orca の外の会話には会話の ID が無いので `--worktree` を省き、Orca が起動していない機械ではこの段を飛ばす。
+4. Playwright MCP の Chrome (普段の Chrome とは別のプロファイル)。内蔵ブラウザでも通らないときや、Orca が使えないときに使う。
 
 Vivaldi は本人が名指しで頼んだときだけ使う。
+
+## 生成と音声認識の道具
+
+画像・音楽・動画・3D 形状の生成と音声認識は、道具の選び方・費用の枠・守秘の決まりを `media-tools` skill で確かめてから行う。
+
+- 音声認識に Whisper (openai-whisper、mlx-whisper、faster-whisper、whisper.cpp など) を使わない。新しく入れることも、既存のコードで呼ぶことも、うまくいかないときの逃げ道にすることもしない。Mac の中で済ませたいときや単語ごとの時刻が要るときは `mac-transcribe` を使う。
+
+## 計算資源とストレージの使い分け
+
+- GPU の計算は、自宅の GPU PC (RTX 5070 Ti、16GB) で回せるものは自宅で回す。16GB に載らない簡単な推論は Modal (月 30 ドルの無料枠)、Modal に載せるほどでもない短い実験は Colab (Google AI Pro の月 200 CU)、H200 が要る計算や長い計算は JarvisLabs に回す。
+- Google の有料の利用は、無料の枠の中だけにする。Gemini API は Google Developer Program の月 10 ドル (¥1,593) のクレジットの中で使い、前払いの残高は足さない。agy の AI クレジットは使わず、サブスクの枠を使い切ったらそこで止める。
+- Google AI Pro の Drive 5 TB は、配布元から取り直せる学習済みモデルの置き場にだけ使う。解約したときに容量を超えていると仕事用の Gmail が止まるので、長く残す大事なデータは置かない。Colab では Drive の上で直接読まず、VM の手元のディスクへ写してから読み込む。
 
 ## ハマりポイント
 
@@ -84,7 +85,7 @@ Vivaldi は本人が名指しで頼んだときだけ使う。
 
 ## 参照すべき情報源
 
-- CLAUDE.md を編集する時
+- AGENTS.md や CLAUDE.md を編集する時
   - https://code.claude.com/docs/en/best-practices
   - https://nyosegawa.com/posts/harness-engineering-best-practices-2026/
 - Google プロダクト (Cloud / Ads / Analytics / Android / Flutter / Firebase …) の API・CLI・SDK を扱う時
@@ -99,12 +100,12 @@ Vivaldi は本人が名指しで頼んだときだけ使う。
 | 用途 | 経路 |
 |---|---|
 | コードレビュー `/codex:review` (`--background` 推奨)、観点指定レビュー `/codex:adversarial-review`、タスク委譲 `/codex:rescue`、ジョブ管理 `/codex:status` `/codex:result` | 公式プラグイン `codex@openai-codex` (Codex app server 直結) |
-| 設計の壁打ち、lgtm-loop の継続レビュー、ultrasurvey 検索レッグ | Bash から `codex exec` を直接呼ぶ。同じ会話の続きは `codex exec resume <thread_id>` |
+| 設計の壁打ち、同じ会話で続けるレビュー | Bash から `codex exec` を直接呼ぶ。同じ会話の続きは `codex exec resume <thread_id>`。入力は必ず `< /dev/null` で閉じる (同じコマンドにヒアドキュメントや `<` があると Bash ツールが入力を開いたまま渡し、codex exec が入力の終わりを待って黙って止まる) |
 
 - 点検と相談 (上の表) は、Orca の中でもこの表の経路を使う。Codex を読むだけの制限付きで軽く動かせるため。`orchestration` skill の「Codex にレビューさせて報告させる」もこちらで受ける。
 - 長い実装を Codex に任せるとき、または本人が Codex の作業を見たい・途中で口を出したいときは、Orca の中なら `orchestration` skill で Codex を Orca の作業者として立てる。作業者の Codex は Orca が承認も隔離も外して起動するので、任せる範囲を作業者への指示に明記する。
-- 両経路とも `~/.codex/config.toml` を継承する (モデル・effort・approval_policy の**単一ソース**。呼び出し側で上書きしない)。編集元と反映手順は nanokit の `CLAUDE.md` を参照。
-- **review gate (`/codex:setup --enable-review-gate`) は使わない** — Stop フックの自動ループが usage を急速消費するため。明示ループは `/lgtm-loop`。
+- 両経路とも `~/.codex/config.toml` を継承する (モデル・effort・approval_policy の**単一ソース**。呼び出し側で上書きしない)。編集元と反映手順は nanokit の `AGENTS.md` を参照。
+- **review gate (`/codex:setup --enable-review-gate`) は使わない** — Stop フックの自動ループが usage を急速消費するため。
 - 自然文「GPT にレビューして」の受け皿は `codex-review` skill (誘導シム)。プラグインコマンドは `disable-model-invocation` で Claude からは起動できず、必要時は companion script を直接叩く。
 
 ## MCP 運用

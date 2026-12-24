@@ -1,6 +1,6 @@
 ---
 name: html-report-writing
-description: 人間が読む長めの文章・レポート・ドキュメント・資料を生成するときに使用する。単一の HTML ファイル (+ 必要なら assets/) として出力し、Markdown が 100 行を超えると読まれなくなる問題を sticky TOC・構造化 callout・優先度 pill・数式 (KaTeX)・コードハイライト (Prism)・D2 ダイアグラム・チャート (matplotlib SVG) で解決する。技術分析・応用検討・設計レポート・選択肢比較・サーベイやリサーチの調査報告 (論文形式の research-report 型)・議論ログ (Codex 等の第二視点を取り込む review-log 型) など、500 字を超える / 図表を伴う / 改訂を重ねる文書には必ず使用する。"レポート", "ドキュメント", "資料", "サーベイ", "リサーチ結果", "調査報告", "技術レポート", "HTMLレポート", "応用検討", "選択肢比較", "議論ログ", "review log", "Codex レビュー反復" などのトリガーで発動する。
+description: 人間が読む長めの文章・レポート・ドキュメント・資料を生成するときに使用する。単一の HTML ファイル (+ 必要なら assets/) として出力し、Markdown が 100 行を超えると読まれなくなる問題を sticky TOC・構造化 callout・優先度 pill・数式 (KaTeX)・コードハイライト (Prism)・D2 ダイアグラム・チャート (matplotlib SVG) で解決する。報告 (サーベイ・調査・技術分析・設計・改善提案・現状の見直し) は本人がデザインした論文形式の research-report 型を既定とし、議論ログ (Codex 等の第二視点を取り込む review-log 型) など、500 字を超える / 図表を伴う / 改訂を重ねる文書には必ず使用する。"レポート", "ドキュメント", "資料", "サーベイ", "リサーチ結果", "調査報告", "技術レポート", "HTMLレポート", "応用検討", "選択肢比較", "議論ログ", "review log", "Codex レビュー反復" などのトリガーで発動する。
 ---
 
 # HTML レポート作成ガイド
@@ -18,12 +18,12 @@ sticky TOC / 折りたたみ / 図表並列 / 数式 / コードハイライト�
 
 | 用途 | スターター | 詳細 pattern |
 |---|---|---|
-| 調査報告 (リサーチ・サーベイ・競合調査・ultrasurvey の出力) | [`scripts/research-report-template.html`](scripts/research-report-template.html) | [`patterns/research-report.md`](patterns/research-report.md) |
-| 単発の技術分析 / 応用検討 / 設計説明 / 長めのドキュメント全般 | [`scripts/template.html`](scripts/template.html) | (この SKILL.md の共通骨格で十分) |
+| 報告全般 (リサーチ・サーベイ・競合調査・ultrasurvey の出力、手元のコードやデータや設定を調べた技術分析・設計説明・改善提案・現状の見直し) | [`scripts/research-report-template.html`](scripts/research-report-template.html) | [`patterns/research-report.md`](patterns/research-report.md) |
+| 報告でない長めの文書 (手順書・ガイド・解説) | [`scripts/template.html`](scripts/template.html) | (この SKILL.md の共通骨格で十分) |
 | 議論ログ (外部レビューを取り込み版を重ねる検討、v1→v2→v2.x, Codex 第二視点, Stage-gate) | [`scripts/review-log-template.html`](scripts/review-log-template.html) | [`patterns/review-log.md`](patterns/review-log.md) |
 | ダッシュボード / 比較マトリクスなど他形式 | — | 必要になったら `patterns/` に追加 |
 
-**判断基準:** ウェブや文献を調べて問いに答える報告は必ず調査報告型 (本人がデザインした論文形式)。別モデル / 同僚レビューを取り込みながら結論や設計を動かすなら議論ログ型、それ以外は汎用型。調査報告型は前付け・図1・要旨・出典と確信度で構成し、下の共通ページ構造 (TL;DR・callout・pill) は使わない。
+**判断基準:** 何かを調べて結論や提案を出す文書は、調べた先がウェブでも手元のコード・データ・設定・Slack でも、必ず調査報告型 (本人がデザインした論文形式) にする。迷ったら調査報告型。別モデル / 同僚レビューを取り込みながら結論や設計を動かすなら議論ログ型、手順書やガイドのように結論を出さない文書だけが汎用型。ウェブ検索をしていない報告では、実行条件に読んだ対象の数を書き、付録A を「調べた記録」(読んだ対象と方法) にする。調査報告型は前付け・図1・要旨・出典と確信度で構成し、下の共通ページ構造 (TL;DR・callout・pill) は使わない。
 
 > **用語注意:** ここでの「議論ログ (review-log)」は **外部レビュー (Codex 等) のラウンドを 1 レポート内に取り込んで結論を動かす pattern**。
 > 「HTML の見栄えを磨き直すサイクル」のことではない (それは全レポート共通の作業)。
@@ -159,9 +159,10 @@ TL;DR は **本文確定後に最後に書く**。結論を 1-2 文で、`<stron
 5. **可視化で情報を整理** — 図は editorial-diagrams (ノードが多い構造図は D2)、定量は matplotlib SVG を `docs/assets/` に生成
 6. **数式は KaTeX で、コードは `language-XXX` class 付きで** — `reference/math-and-code.md` 参照
 7. **TL;DR を最後に書く** — 結論先出しで上に貼る
-8. **検証 (closing gate — スキップ不可):**
+8. **音声の要約を付ける** — すべての type で既定で付ける。`python3 <このスキルのディレクトリ>/scripts/report_audio.py <レポートの HTML>` (下の「音声の要約」)
+9. **検証 (closing gate — スキップ不可):**
    - **必ず `visual-verify` スキルを最後に実行する** — headless ブラウザで
-     スクリーンショット (ライト / ダーク両方。調査報告型は白地のみなのでライトと印刷プレビュー) を撮り、Read で自分の目で
+     スクリーンショット (ライト / ダーク両方。調査報告型はそれに加えて印刷プレビュー) を撮り、Read で自分の目で
      チェックリスト採点する。「コードから推測して OK」は検証ではない。
      NG が出たら修正 → 再描画 → 再 verify のループを pass まで回す
    - visual-verify のチェック対象: D2/matplotlib SVG が assets/ から描画
@@ -170,9 +171,22 @@ TL;DR は **本文確定後に最後に書く**。結論を 1-2 文で、`<stron
    - クリックで SVG 原寸表示が動く
    - `Ctrl+P` で印刷プレビュー → PDF 化に耐える
    - リンク切れがないか
+   - TL;DR (調査報告型は要旨) の下に音声の要約が出て、再生でき、長さの表示が合っている
    - **`python3 ~/.claude/scripts/prose-lint.py <html>` が OK を返す** — em dash・全角コロン・
      AI らしい前置き・誇張語・置き忘れ (TODO/TBD) を機械で拾う。出た行を直して再実行。
      機械で拾えるものを人が見ない分、目視は中身 (でっち上げ・一次情報の裏付け) に使う
+
+## 音声の要約 (全 type 共通)
+
+本文が書き上がったら、どの type のレポートにも `python3 <このスキルのディレクトリ>/scripts/report_audio.py <レポートの HTML>` で音声の要約を付ける。本文を Gemini Notebook（旧 NotebookLM）に入れて音声解説を作り、`assets/<レポート名>-audio.m4a` に保存して、TL;DR (調査報告型は要旨) の直後の印の間に再生欄を書き込む。3 つのスターターには印と CSS が入っている。
+
+- 設定は既定の形式のまま長さだけ短め (5〜6 分) にし、指示文は渡さない。送るのは題目から、参考文献 (調査報告型は生成の記録) の手前まで。目次、前付けの著者欄、出典の括弧と確信度の記号は送らない
+- 本文を直したら、もう一度実行すれば音声と再生欄が差し替わる。数分かかるので裏で回す。作業用のノートブックは最後に消える
+- ログインは仕事用アカウント (Google AI Pro を契約しているもの) の `report-audio` プロファイルに分けてある。初回とログインが切れたときだけ、本人が `notebooklm -p report-audio login --browser chrome` を実行する。スクリプトはログインが無ければ何も送らずに止まる
+- 既定の `default` プロファイルは使わない。audio-summary-uploader が使う Lagoon の組織アカウントで、取引先の話を含むレポートを送る先ではない
+- 取引先の社外秘 (HDT の資料など、外部の AI サービスへ出せないもの) を含むレポートには付けない。迷ったら `--dry-run` で送る本文を見て決める
+- 定額の枠の中で作るので追加の費用はかからない。1 日に作れる本数には上限がある
+- 手元の音声を埋め込むだけなら `--audio <ファイル>` を付ける。再生欄は画面だけに出て、印刷には出ない
 
 ## 共通アンチパターン
 
@@ -190,7 +204,7 @@ TL;DR は **本文確定後に最後に書く**。結論を 1-2 文で、`<stron
 ## 共有方法
 
 - 依頼者に見せるときは、Orca の中 (`$ORCA_CLI_COMMAND` がある) なら `"$ORCA_CLI_COMMAND" tab create --url "file://$(realpath foo.html)"` で Orca の内蔵ブラウザに開く。`open` は Mac Studio の画面に開くので、MacBook Air から遠隔で使っている依頼者には見えない。Orca の外なら `open foo.html`
-- 受信者にファイルを直接渡す。**assets/ ディレクトリも同梱**
+- 受信者にファイルを直接渡す。**assets/ ディレクトリも同梱** (図と音声の要約が入っている)
 - Slack には添付ファイル (`.html` + `assets/foo.svg`) として
 - 公開可なら GitHub Pages
 
@@ -208,6 +222,7 @@ TL;DR は **本文確定後に最後に書く**。結論を 1-2 文で、`<stron
 | [`scripts/research-report-template.html`](scripts/research-report-template.html) | 調査報告スターター (論文形式の前付け + 出典と確信度 + 文献カード + 検索ログ + A4 二段組の印刷 CSS) |
 | [`scripts/review-log-template.html`](scripts/review-log-template.html) | 議論ログ特化スターター (.codex callout + 12 セクション + v1 badge) |
 | [`scripts/diagram-template.d2`](scripts/diagram-template.d2) | D2 ボイラープレート (theme 200 + 4 classes) |
+| [`scripts/report_audio.py`](scripts/report_audio.py) | 音声の要約を Gemini Notebook で作り、レポートに埋め込む (全 type 共通) |
 | [`scripts/setup-libs.sh`](scripts/setup-libs.sh) | KaTeX/Prism を `docs/assets/lib/` にローカル化する 1-shot スクリプト (air-gap 配布用) |
 | [`patterns/research-report.md`](patterns/research-report.md) | 調査報告レポートの構成、出典と確信度、参考文献、書体と色 |
 | [`patterns/review-log.md`](patterns/review-log.md) | 議論ログ (外部レビュー取り込み) レポートの作り方 |

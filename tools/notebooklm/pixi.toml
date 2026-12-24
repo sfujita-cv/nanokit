@@ -1,0 +1,19 @@
+[workspace]
+name = "notebooklm"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64", "osx-arm64"]
+exclude-newer = "7d"
+
+[dependencies]
+python = ">=3.11"
+# `notebooklm login` だけが使う。--browser chrome で手元の Chrome を開くので、Chromium のダウンロードは要らない。
+playwright-python = ">=1.40"
+
+[pypi-dependencies]
+# Upstream: https://github.com/teng-lin/notebooklm-py (MIT). Gemini Notebook（旧 NotebookLM）の非公式 CLI。CLI の入口は `notebooklm`。
+# conda-forge に無く、pixi global は PyPI を入れられない (prefix-dev/pixi#2261) ので、この project env に置いて ~/.pixi/bin/notebooklm の薄いラッパから呼ぶ (./notebooklm)。
+# Google 側の仕様変更に PyPI のリリースが追いつかないので main を追う。pixi.lock にその時点のコミットが残る。
+notebooklm-py = { git = "https://github.com/teng-lin/notebooklm-py", branch = "main" }
+
+[tasks]
+version = "notebooklm --version"

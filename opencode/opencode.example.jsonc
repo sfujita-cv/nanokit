@@ -1,0 +1,56 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // OpenCode の設定のテンプレート。`./nanokit opencode-install` が ~/.config/opencode/opencode.jsonc に
+  // 無いときだけ写す。実際の設定 (モデル・送り先・ホスト名) はそちらで編集し、nanokit には戻さない。
+  // OpenCode 2 は起動時の -m が無いので、ここで標準のモデルを決める。
+  "model": "local/<model-key>",
+  // 会話を opencode.ai の公開ページにする /share を塞ぐ。
+  "share": "disabled",
+  // OpenCode 自身の配信 (Zen) を外す。無料のモデルは会話を学習に使うことがあり、
+  // Claude Code の指示とスキルを読ませた状態でそこへ送らないため。
+  "disabled_providers": ["opencode"],
+  // OpenAI 互換の API を出すサーバー (llama-server など) を送り先にする例。鍵はファイルから読ませる。
+  "providers": {
+    "local": {
+      "name": "Local LLM",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://<host>:<port>/v1",
+        "apiKey": "{file:~/.config/<name>/api-key}"
+      },
+      "models": {
+        "<model-key>": {
+          "modelID": "<model-id>",
+          "name": "<表示名>",
+          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          // context はサーバーの文脈の長さに合わせる。出力に 16K を残す。
+          "limit": { "context": 131072, "output": 16384 }
+        }
+      }
+    }
+  },
+  // OpenCode 2 は CLAUDE.md を自動では読まない (AGENTS.md だけ)。Claude Code と同じ指示を読ませる。
+  // スキルは ~/.claude/skills を OpenCode 2 が自分で探す。
+  "instructions": ["~/.claude/CLAUDE.md"],
+  // OpenCode 2 はプロジェクトの外のファイルに断りなく触れる。OpenCode 1 と同じく、触る前に聞かせる。
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ],
+  // Web を読む道具だけをつなぐ。Notion・Slack・Gmail などは、読んだ中身がモデルの送り先へ渡るのでつながない。
+  "mcp": {
+    "servers": {
+      // --isolated で毎回まっさらなプロファイルにし、Claude Code 側の Playwright のログイン状態を渡さない。
+      "playwright": {
+        "type": "local",
+        "command": ["npx", "@playwright/mcp@latest", "--isolated"]
+      },
+      // Claude Code・Codex と共有している常駐の Scrapling (127.0.0.1 のみ、認証なし)。
+      "scrapling": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8323/mcp",
+        "oauth": false
+      }
+    }
+  }
+}

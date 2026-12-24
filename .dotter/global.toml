@@ -12,19 +12,16 @@ npmrc = "$HOME/.npmrc"
 "pixi-global.toml" = "$HOME/.pixi/manifests/pixi-global.toml"
 "sheldon.toml" = "$HOME/.config/sheldon/plugins.toml"
 "tmux.conf" = "$HOME/.tmux.conf"
-wezterm = { target = "$HOME/.config/wezterm", type = "symbolic", recurse = false }
 "starship.toml" = "$HOME/.config/starship.toml"
 "uv.toml" = "$HOME/.config/uv/uv.toml"
 "yt-dlp/config" = "$HOME/.config/yt-dlp/config"
 "gwq.toml" = "$HOME/.config/gwq/config.toml"
-"claude/CLAUDE.md" = "$HOME/.claude/CLAUDE.md"
-"opencode/opencode.jsonc" = "$HOME/.config/opencode/opencode.jsonc"
+"claude/AGENTS.md" = "$HOME/.claude/CLAUDE.md"
 "claude/scripts/zotero-mcp-server.sh" = "$HOME/.claude/scripts/zotero-mcp-server.sh"
 "claude/scripts/workspace-mcp-personal-server.sh" = "$HOME/.claude/scripts/workspace-mcp-personal-server.sh"
 "claude/scripts/workspace-mcp-hdt-server.sh" = "$HOME/.claude/scripts/workspace-mcp-hdt-server.sh"
 "claude/scripts/workspace-mcp-work-server.sh" = "$HOME/.claude/scripts/workspace-mcp-work-server.sh"
 "claude/scripts/scrapling-mcp-server.sh" = "$HOME/.claude/scripts/scrapling-mcp-server.sh"
-"claude/scripts/karpathy-reminder.sh" = "$HOME/.claude/scripts/karpathy-reminder.sh"
 "claude/scripts/vision-reminder.sh" = "$HOME/.claude/scripts/vision-reminder.sh"
 "claude/scripts/orca-tab-worktree-guard.py" = "$HOME/.claude/scripts/orca-tab-worktree-guard.py"
 "claude/scripts/memory-extract.sh" = "$HOME/.claude/scripts/memory-extract.sh"
@@ -46,6 +43,10 @@ wezterm = { target = "$HOME/.config/wezterm", type = "symbolic", recurse = false
 "tools/modern-web-guidance/modern-web-guidance" = "$HOME/.pixi/bin/modern-web-guidance"
 # Coast (作業ログ) の CLI ラッパ。実体は .app 同梱バイナリで pixi global に入らない。
 "tools/coast/coast" = "$HOME/.pixi/bin/coast"
+# Gemini Notebook（旧 NotebookLM）の非公式 CLI。html-report-writing の report_audio.py がレポートの音声を作るのに使う。
+"tools/notebooklm/notebooklm" = "$HOME/.pixi/bin/notebooklm"
+# macOS の音声認識 (SpeechAnalyzer) で音声ファイルを書き起こす Swift スクリプト。macOS 26 以降専用。
+"claude/scripts/mac-transcribe" = "$HOME/.pixi/bin/mac-transcribe"
 # エージェントは 1 ファイルずつ張る。~/.claude/agents を実体のディレクトリにして、agent-profile の agent-sync も同じ場所に張れるようにする。
 "claude/agents" = { target = "$HOME/.claude/agents", type = "symbolic", recurse = true }
 "claude/output-styles" = { target = "$HOME/.claude/output-styles", type = "symbolic", recurse = false }

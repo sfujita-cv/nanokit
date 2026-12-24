@@ -2,7 +2,7 @@
 
 このディレクトリ (`claude/`) は、単なる設定の置き場ではなく **「Claude Code を自分専用にパーソナライズし、複数アカウント・複数プロジェクトを横断して働かせる」ための1つのシステム**になっている。本書はその全体像を1枚で把握するための地図。
 
-> 個々の運用手順・トラブルシュートは重複させない。詳細は [`CLAUDE.md`](./CLAUDE.md) の各 runbook を参照。
+> 個々の運用手順・トラブルシュートは重複させない。詳細は [`AGENTS.md`](./AGENTS.md) の各 runbook を参照。
 
 ## 何を実現しているか — 3本柱
 
@@ -56,8 +56,7 @@ flowchart TB
     start -->|"5 つの MCP ランチャを起動 (冪等)"| mcp["常駐 MCP サーバ :8321 - :8325"]
     start --> work["ツール実行ループ<br/>(Edit / Bash / MCP ...)"]
 
-    work -->|"PreToolUse : Edit/Write"| kar["karpathy-reminder.sh<br/>コーディング 4 原則を注入"]
-    work -->|"PostToolUse : 編集 / 画像 / ブラウザ"| vis["vision-reminder.sh<br/>スクショ目視を促す"]
+    work -->|"PostToolUse : 編集 / 画像"| vis["vision-reminder.sh<br/>スクショ目視を促す"]
     work --> endh["SessionEnd"]
 
     endh -->|"SessionEnd (無音)"| mem["memory-extract.sh<br/>裏で claude -p が抽出"]
@@ -79,7 +78,7 @@ flowchart TB
 
 Max プランの画像認識を惜しまない方針。**UI・図・ブラウザ画面・生成画像（プロット/SVG/PDF 含む）に触れたら、完了宣言の前に必ずスクショ→`Read` で目視**する。
 
-- フロントエンド編集・プロット生成・ブラウザ操作の後に `PostToolUse` フック (`vision-reminder.sh`) がリマインダを注入。
+- フロントエンド編集とプロット生成の後に `PostToolUse` フック (`vision-reminder.sh`) がリマインダを注入。
 - 明示確認は `/visual-verify <url|file>` skill（スクショ→チェックリスト採点）。
 - SVG/PDF は Vision が直接読めない → PNG 化してから `Read`。
 - 発火台帳: `~/.claude/debug/vision-reminder.log`。
@@ -92,7 +91,7 @@ Max プランの画像認識を惜しまない方針。**UI・図・ブラウザ
 |---|---|---|---|
 | **① グローバル個人メモリ** | `~/.config/claude-memory/personal/` | `SessionEnd` フック → headless `claude -p`（無音・detached） | `CLAUDE.md` の `@import` で全プロジェクトに読み込み |
 | **② プロジェクト固有メモリ** | 各プロジェクトの `memory/` | ネイティブ auto-memory（無音追記） | そのプロジェクトのみ |
-| **③ CLAUDE.md への昇格** | `claude/CLAUDE.md` | 人手 | 確定した好みだけ恒久ルール化 |
+| **③ AGENTS.md への昇格** | `claude/AGENTS.md` | 人手 | 確定した好みだけ恒久ルール化 |
 
 ①の抽出範囲は **網羅的な人物プロファイル**（思考・推論スタイル / コミュニケーション流儀 / 趣味・関心 / 美的嗜好 / 価値観・優先順位 / 専門性 / ツール・ワークフロー / 目標・方向性 / 一緒に働く人 / 振る舞いの修正）。**唯一のハード除外は認証情報**（パスワード・API キー・トークン等）。プロンプトの実体は [`scripts/memory-extract.sh`](./scripts/memory-extract.sh) 内。
 
@@ -149,10 +148,8 @@ flowchart TB
 | ライフサイクル | matcher | スクリプト / コマンド | 役割 | 会話への可視性 |
 |---|---|---|---|---|
 | `SessionStart` | `*` | `zotero` / `workspace-personal` / `workspace-hdt` / `workspace-work` / `scrapling` の各 `*-server.sh start` | 常駐 MCP を冪等起動 | 不可視（出力無視） |
-| `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit` | `karpathy-reminder.sh` | コーディング 4 原則を初回注入 | system-reminder |
 | `PreToolUse` | `Bash` | `orca-tab-worktree-guard.py` | Orca のブラウザを `--worktree` なしで開く呼び出しを止め、この会話のワークスペースの指定を教える (省くと画面で選ばれている別のワークスペースに開く) | exit 2 で差し戻し |
 | `PostToolUse` | `Write\|Edit\|MultiEdit\|Bash` | `vision-reminder.sh` | 編集・プロット後にスクショ目視を促す | system-reminder（クールダウン付） |
-| `PostToolUse` | `mcp__claude-in-chrome__navigate\|mcp__playwright__browser_navigate` | `vision-reminder.sh` | ブラウザ遷移後にスクショ目視を促す (Orca の内蔵ブラウザは `Bash` の matcher 側で拾う) | 同上 |
 | `SessionEnd` | `*` | `memory-extract.sh` | 個人メモリへ無音抽出（detached `claude -p`） | **完全に不可視** |
 
 補足:
@@ -181,12 +178,11 @@ flowchart TB
 
 ```
 claude/
-├── CLAUDE.md            # グローバル指示 + 各 MCP 運用 runbook（権威ある詳細はここ）
+├── AGENTS.md            # グローバル指示 + 各 MCP 運用 runbook（権威ある詳細はここ）
 ├── README.md            # Skills / Commands / Sub-agents の概念整理
 ├── ARCHITECTURE.md      # 本書（システム全体像）
 ├── settings.json        # hooks / env / permissions / model / plugins
 ├── scripts/             # フック実装 + MCP ランチャ
-│   ├── karpathy-reminder.sh        # PreToolUse: コーディング 4 原則
 │   ├── vision-reminder.sh          # PostToolUse: 視覚確認リマインダ
 │   ├── memory-extract.sh           # SessionEnd: 無音メモリ抽出
 │   ├── zotero-mcp-server.sh        # MCP ランチャ :8321
@@ -206,7 +202,6 @@ claude/
 | パーツ | 役割 | 連動 |
 |---|---|---|
 | `skills/visual-verify` | スクショ→チェックリスト採点 | 柱① / vision-reminder |
-| `skills/karpathy-guidelines` | コーディング 4 原則の詳細 | karpathy-reminder |
 | `skills/committing-changes` | コミット分割＋メッセージ規約 | git commit 前に必須 |
 | `agents/root-cause` | 原因切り分け専門 sub-agent | バグ・性能調査 |
 | `agents/status-briefing` | Notion/Slack/Gmail/Drive 横断の現状把握 | マルチアカウント収集 |
@@ -228,13 +223,13 @@ claude/
 | 上流の一括更新 (`nanokit upgrade`) | `tail ~/.local/state/nanokit-upgrade/upgrade.log` / 失敗の残り `~/.local/state/nanokit-upgrade/failed.txt` |
 | symlink 健全性 | `readlink ~/.claude/settings.json`（→ nanokit を指せば OK） |
 
-> `~/.claude/settings.json` が通常ファイル化したら、`CLAUDE.md` の「symlink 破壊からの復旧」手順で `rm` → `dotter deploy`。
+> `~/.claude/settings.json` が通常ファイル化したら、`AGENTS.md` の「symlink 破壊からの復旧」手順で `rm` → `dotter deploy`。
 
 ---
 
 ## 8. もっと詳しく
 
 - **マルチアカウント／クライアント振り分けのマスター**: [`claude-settings`](https://github.com/DenDen047/claude-settings)（private）— 各クライアントの `templates/`・`deploy.sh`・direnv `.envrc`・`CLAUDE_CONFIG_DIR` 隔離。nanokit と対になる片割れ。
-- **運用 runbook（権威ある詳細）**: [`CLAUDE.md`](./CLAUDE.md)（シンボリックリンク構造 / 環境管理ポリシー / MCP 運用の原則）と [`../specs/mcp-operations.md`](../specs/mcp-operations.md)（Zotero・Scrapling・Workspace MCP の起動・認証・トラブルシュート）。
+- **運用 runbook（権威ある詳細）**: [`AGENTS.md`](./AGENTS.md)（シンボリックリンク構造 / 環境管理ポリシー / MCP 運用の原則）と [`../specs/mcp-operations.md`](../specs/mcp-operations.md)（Zotero・Scrapling・Workspace MCP の起動・認証・トラブルシュート）。
 - **Skills vs Commands vs Sub-agents の概念整理**: [`README.md`](./README.md)。
 - **リポジトリ全体（pixi / dotter / シェル）**: [`../README.md`](../README.md)。

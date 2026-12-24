@@ -79,9 +79,7 @@ show_help() {
     echo "  agent-config-sync ⚙️  Sync shared instructions, skills, and portable Codex/Antigravity settings (--diff to preview)"
     echo "  codex-config-sync ⚙️  Backward-compatible alias for agent-config-sync"
     echo "  antigravity-install 🪐 Install Google Antigravity CLI (agy) and sync shared agent config"
-    echo "  gemini-install   ✨ Install Google Gemini CLI via npm (optional)"
-    echo "  gemini-update    🔄 Update Gemini CLI to the latest version"
-    echo "  gemini-uninstall 🧹 Remove Gemini CLI"
+    echo "  op-install         🔑 Install or update the 1Password CLI (op)"
     echo "  opencode-install   🧩 Install OpenCode via npm (optional)"
     echo "  opencode-update    🔄 Update OpenCode to the latest version"
     echo "  opencode-uninstall 🧹 Remove OpenCode"
@@ -100,25 +98,6 @@ show_help() {
     echo "  nanokit deploy"
     echo "  nanokit uninstall"
     echo ""
-}
-
-# Expose the WezTerm CLI on PATH by symlinking it from inside WezTerm.app into
-# ~/.local/bin (which zshrc already adds to PATH). The .app self-updates without
-# changing this internal binary path, so the symlink survives upgrades.
-# No-op if WezTerm.app isn't installed yet — install it manually first.
-link_wezterm_cli() {
-    local app="/Applications/WezTerm.app/Contents/MacOS/wezterm"
-    local dst="$HOME/.local/bin/wezterm"
-
-    if [[ ! -x "$app" ]]; then
-        print_info "WezTerm.app not found at /Applications/WezTerm.app — skipping CLI link"
-        print_info "  Install via: brew install --cask wezterm  (or download the .dmg)"
-        return 0
-    fi
-
-    mkdir -p "$HOME/.local/bin"
-    ln -sfn "$app" "$dst"
-    print_success "Linked WezTerm CLI: $dst -> $app"
 }
 
 # Register one safe shared HTTP MCP in every installed local agent client.
@@ -235,6 +214,9 @@ sync_shared_mcps() {
     # Agent Reach が推す Exa 検索。upstream は npm の mcporter 経由で呼ぶが、
     # 実体はキー不要の HTTP MCP なので両クライアントへ直接登録する。
     register_shared_http_mcp exa "https://mcp.exa.ai/mcp" "$diff_only"
+    # Tripo Studio: 3D generation on the paid Studio credits. Each client signs in once over OAuth
+    # (Claude Code: /mcp, Codex: codex mcp login tripo); no API key or client ID is needed.
+    register_shared_http_mcp tripo "https://msapi.tripo3d.ai/mcp" "$diff_only"
     # GUI clients may not inherit the shell PATH. Resolve pixi at registration time.
     if command -v blender >/dev/null || [[ -d /Applications/Blender.app ||
           -d "$HOME/Library/Application Support/Blender" || -d "${XDG_CONFIG_HOME:-$HOME/.config}/blender" ||
@@ -285,10 +267,6 @@ install() {
     print_step "Syncing global packages..."
     pixi global sync
     print_success "Global packages synced"
-    echo ""
-
-    # Expose WezTerm CLI on PATH (no-op if WezTerm.app isn't installed yet)
-    link_wezterm_cli
     echo ""
 
     # Install gh-markdown-preview (depends on gh from pixi global sync above)
@@ -848,6 +826,75 @@ antigravity_install() {
     print_success "🪐 Antigravity CLI setup completed!"
 }
 
+# 1Password ships its CLI (op) only as a signed binary from its own CDN; it is
+# not on conda-forge and does not self-update, so it lives in ~/.local/bin like
+# agy. Re-running installs the latest release when the local one is older.
+# The binary's signature is checked before it is installed: the Apple code
+# signature (team 2BUA8C4S2C) on macOS, the GPG signature op.sig on Linux.
+op_install() {
+    print_ascii_art
+    local bin_dir="$HOME/.local/bin"
+    local latest current="" os arch
+    latest="$(curl -fsSL https://app-updates.agilebits.com/check/1/0/CLI2/en/2.0.0/N \
+        | python3 -c 'import sys, json; print(json.load(sys.stdin)["version"])')" || {
+        print_error "Could not look up the latest 1Password CLI version"
+        exit 1
+    }
+    [[ -x "$bin_dir/op" ]] && current="$("$bin_dir/op" --version 2>/dev/null)"
+    if [[ "$current" == "$latest" ]]; then
+        print_info "op $current is already the latest"
+        return 0
+    fi
+
+    case "$(uname -s)" in
+        Darwin) os=darwin ;;
+        Linux) os=linux ;;
+        *) print_error "Unsupported OS: $(uname -s)"; exit 1 ;;
+    esac
+    case "$(uname -m)" in
+        arm64 | aarch64) arch=arm64 ;;
+        x86_64) arch=amd64 ;;
+        *) print_error "Unsupported architecture: $(uname -m)"; exit 1 ;;
+    esac
+
+    print_step "Installing 1Password CLI v$latest into $bin_dir..."
+    local tmp
+    tmp="$(mktemp -d)"
+    if ! curl -fsSL "https://cache.agilebits.com/dist/1P/op2/pkg/v$latest/op_${os}_${arch}_v$latest.zip" -o "$tmp/op.zip" \
+        || ! unzip -q "$tmp/op.zip" -d "$tmp"; then
+        rm -rf "$tmp"
+        print_error "1Password CLI download failed"
+        exit 1
+    fi
+
+    if [[ "$os" == darwin ]]; then
+        if ! codesign --verify --strict "$tmp/op" \
+            || ! codesign -dv "$tmp/op" 2>&1 | grep -qx 'TeamIdentifier=2BUA8C4S2C'; then
+            rm -rf "$tmp"
+            print_error "op is not signed by AgileBits (team 2BUA8C4S2C); not installing"
+            exit 1
+        fi
+    elif command -v gpg &> /dev/null; then
+        if ! gpg --keyserver keyserver.ubuntu.com --receive-keys 3FEF9748469ADBE15DA7CA80AC2D62742012EA22 \
+            || ! gpg --verify "$tmp/op.sig" "$tmp/op"; then
+            rm -rf "$tmp"
+            print_error "op failed GPG verification; not installing"
+            exit 1
+        fi
+    else
+        print_warning "gpg not found; installing op without checking op.sig"
+    fi
+
+    mkdir -p "$bin_dir"
+    command install -m 755 "$tmp/op" "$bin_dir/op"  # nanokit defines its own install()
+    rm -rf "$tmp"
+    print_success "1Password CLI installed: $("$bin_dir/op" --version)"
+    echo ""
+    print_info "Next steps (manual):"
+    print_info "  1Password app > Settings > Developer > Integrate with 1Password CLI (and Touch ID)"
+    print_info "  op vault list    # first run asks you to unlock"
+}
+
 # Sync the shared instruction/skill sources to both clients while upserting only
 # nanokit's portable keys into Codex's stateful config.toml. Pass --diff to preview.
 agent_config_sync() {
@@ -933,108 +980,6 @@ deploy_all() {
     return "$rc"
 }
 
-# Gemini CLI (Google) optional setup — same npm-under-fnm pattern as Codex above.
-# Requires Node >= 20 (fnm-managed; see zshrc `fnm env`). conda-forge has no
-# @google/gemini-cli package, so npm is the supported install path.
-GEMINI_NPM_PACKAGE="@google/gemini-cli"
-
-# Symlink the npm-installed gemini binary into ~/.pixi/bin (already on PATH).
-# NOTE: fnm installs globals per Node version — switching the fnm default orphans
-# this symlink; re-run `nanokit gemini-update` after changing the default version.
-gemini_link_binary() {
-    local npm_prefix bin_src bin_dst
-    npm_prefix="$(npm prefix -g 2>/dev/null)"
-    if [[ -z "$npm_prefix" ]]; then
-        print_warning "Could not determine npm global prefix."
-        return 1
-    fi
-    bin_src="$npm_prefix/bin/gemini"
-    bin_dst="$HOME/.pixi/bin/gemini"
-
-    if [[ ! -x "$bin_src" ]]; then
-        print_warning "gemini binary not found at $bin_src"
-        return 1
-    fi
-
-    mkdir -p "$HOME/.pixi/bin"
-    ln -sfn "$bin_src" "$bin_dst"
-    print_success "Linked $bin_dst -> $bin_src"
-}
-
-gemini_install() {
-    print_ascii_art
-
-    print_step "Installing Google Gemini CLI ($GEMINI_NPM_PACKAGE)..."
-    echo ""
-
-    if ! command -v npm &> /dev/null; then
-        print_error "npm is required. Install Node via fnm first: fnm install --lts && fnm default lts-latest"
-        exit 1
-    fi
-
-    npm install -g "$GEMINI_NPM_PACKAGE"
-    print_success "Gemini CLI installed"
-    echo ""
-
-    gemini_link_binary
-    echo ""
-
-    if command -v gemini &> /dev/null; then
-        print_info "Version: $(gemini --version 2>/dev/null || echo 'unknown')"
-    else
-        print_warning "gemini command not found on PATH. Ensure ~/.pixi/bin is on PATH."
-    fi
-    echo ""
-
-    print_info "Next steps (interactive, run manually):"
-    print_info "  1. gemini              # first run prompts Google OAuth login in the browser"
-    print_info "     (or set GEMINI_API_KEY=... to use an API key instead)"
-    print_success "✨ Gemini CLI setup completed!"
-}
-
-gemini_update() {
-    if ! command -v npm &> /dev/null; then
-        print_error "npm is required. Install Node via fnm first: fnm install --lts && fnm default lts-latest"
-        exit 1
-    fi
-
-    print_step "Updating Gemini CLI to ${NANOKIT_NPM_VERSION:-latest}..."
-    npm install -g "$GEMINI_NPM_PACKAGE@${NANOKIT_NPM_VERSION:-latest}"
-    print_success "Gemini CLI updated"
-    gemini_link_binary
-    if command -v gemini &> /dev/null; then
-        print_info "Version: $(gemini --version 2>/dev/null || echo 'unknown')"
-    fi
-}
-
-gemini_uninstall() {
-    print_ascii_art
-
-    print_warning "This will remove Gemini CLI ($GEMINI_NPM_PACKAGE) from npm global."
-    read -p "🗑️  Proceed? (y/N): " -n 1 -r
-    echo ""
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        print_info "Cancelled"
-        return 0
-    fi
-
-    if ! command -v npm &> /dev/null; then
-        print_error "npm is not available; nothing to uninstall via npm."
-        exit 1
-    fi
-
-    print_step "Removing Gemini CLI..."
-    npm uninstall -g "$GEMINI_NPM_PACKAGE" || true
-
-    local bin_dst="$HOME/.pixi/bin/gemini"
-    if [[ -L "$bin_dst" ]]; then
-        rm -f "$bin_dst"
-        print_success "Removed $bin_dst"
-    fi
-
-    print_success "🧹 Gemini CLI uninstalled"
-}
-
 # OpenCode (anomalyco/opencode, MIT) optional setup — same npm-under-fnm pattern as Codex.
 # conda-forge has no opencode package, so npm is the install path. `nanokit upgrade` updates it
 # with the same 7-day cooldown; OpenCode itself only shows an update notice, never self-installs.
@@ -1073,6 +1018,19 @@ opencode_link_binary() {
     print_success "Linked $bin_dst -> $bin_src"
 }
 
+# The live config holds personal models, hosts and paths, so it stays out of this public repo:
+# nanokit tracks only a template and seeds ~/.config/opencode/opencode.jsonc from it once.
+opencode_seed_config() {
+    local dst="$HOME/.config/opencode/opencode.jsonc"
+    if [ -e "$dst" ] || [ -L "$dst" ]; then
+        print_info "Keeping existing $dst"
+        return 0
+    fi
+    mkdir -p "$(dirname "$dst")"
+    cp "$NANOKIT_ROOT/opencode/opencode.example.jsonc" "$dst"
+    print_success "Created $dst from the template; fill in the provider and model"
+}
+
 opencode_install() {
     print_ascii_art
 
@@ -1090,6 +1048,9 @@ opencode_install() {
     echo ""
 
     opencode_link_binary
+    echo ""
+
+    opencode_seed_config
     echo ""
 
     if command -v opencode &> /dev/null; then
@@ -1502,14 +1463,8 @@ main() {
         "antigravity-install")
             antigravity_install
             ;;
-        "gemini-install")
-            gemini_install
-            ;;
-        "gemini-update")
-            gemini_update
-            ;;
-        "gemini-uninstall")
-            gemini_uninstall
+        "op-install")
+            op_install
             ;;
         "opencode-install")
             opencode_install

@@ -508,7 +508,7 @@ Hard prohibitions:
   - NEVER drop a pointer line without it landing in $ARCHIVE.
   - NEVER rewrite, soften or reinterpret the BODY of a memory file. The bodies
     are the user's own record; you are maintaining the index, nothing else.
-  - NEVER edit any CLAUDE.md.
+  - NEVER edit any CLAUDE.md or AGENTS.md.
   - NEVER create anything in $DEST other than MEMORY.md and ARCHIVE.md, and
     NEVER touch PENDING.md. Helper scripts and intermediate output go in
     $PRUNE_WORK.
@@ -717,7 +717,7 @@ Rules:
   - Skip pure one-off task trivia; keep only what will still be true and useful
     weeks from now.
   - One clear, specific fact per file; prefer concrete over vague.
-  - Do NOT edit any CLAUDE.md.
+  - Do NOT edit any CLAUDE.md or AGENTS.md.
 Finish with one summary line: either "SAVED: <slugs>" or "NOTHING NEW".
 EOF
 )"

@@ -171,6 +171,12 @@
       padding-left: 16px; margin-left: 0;
       color: var(--muted); font-style: italic;
     }
+    /* 音声の要約。scripts/report_audio.py が TL;DR の下の印の間に書き込む */
+    .audio-summary { margin: 28px 0; display: flex; flex-direction: column; gap: 8px; }
+    .audio-summary audio { width: 100%; max-width: 560px; color-scheme: light dark; }
+    .audio-summary .lbl { font-size: 12px; letter-spacing: .12em; color: var(--muted); }
+    .audio-summary .cap { font-size: 14px; line-height: 1.7; }
+    @media print { .audio-summary { display: none !important; } }
     @media print {
       body { font-size: 11pt; color: #000; background: #fff; }
       .layout { display: block; padding: 0; max-width: none; }
@@ -216,6 +222,10 @@
           <strong>結論:</strong> このレポートが読者に伝える Action / 含意。
         </div>
       </section>
+
+      <!-- 音声の要約。仕上げで scripts/report_audio.py が下の印の間に再生欄を書き込む。手で書かない (SKILL.md「音声の要約」) -->
+      <!-- report-audio:start -->
+      <!-- report-audio:end -->
 
       <!-- ===================== 本文セクション ===================== -->
       <section id="section-1">

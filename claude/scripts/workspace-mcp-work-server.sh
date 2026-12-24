@@ -120,6 +120,7 @@ cmd_start() {
     nohup uvx workspace-mcp \
       --transport streamable-http \
       --single-user \
+      --tools gmail calendar drive docs sheets tasks \
       >> "$LOG_FILE" 2>&1 &
   echo $! > "$PID_FILE"
 

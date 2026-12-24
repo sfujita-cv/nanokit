@@ -5,6 +5,7 @@ description: >
   このような状況の時には必ず参照してください: 
   - pixi.toml / pyproject.toml の [tool.pixi.*] を編集するとき
   - 新しいパッケージを追加するとき（conda-forge vs PyPI の判断含む）
+  - Rust プロジェクトや Rust 製の Python 拡張 (PyO3 / maturin) の環境を作るとき
   - CUDA/PyTorch 設定、cross-platform 対応 (linux-64/linux-aarch64/osx-arm64)
   - Docker 統合、conda→pixi 移行、pixi install や solver エラーの対処時
 --- 
@@ -15,7 +16,7 @@ description: >
 >
 > **Note**: このスキルはプロジェクト単位の `pixi.toml` / `pyproject.toml` による
 > 環境構築を扱う。システムワイドなツール管理 (`pixi global` / `pixi-global.toml`)
-> については nanokit の CLAUDE.md を参照。
+> については nanokit の AGENTS.md を参照。
 
 ## 基本方針
 
@@ -359,6 +360,39 @@ channels = ["pytorch", "nvidia/label/cuda-11.8.0", "nvidia", "conda-forge"]
 ```bash
 pixi add pytorch torchvision torchaudio pytorch-cuda=11.8
 ```
+
+## Type 4: Rust プロジェクト
+
+Rust 本体もプロジェクトの `pixi.toml` に入れ、版を `pixi.lock` で固定する。rustup と `cargo install` は使わない。
+
+```bash
+pixi init
+pixi add rust                 # cargo / rustc / rustfmt / clippy を含む
+pixi run cargo init --name <crate> .
+```
+
+```toml
+[tasks]
+build = "cargo build"
+test = "cargo nextest run"
+lint = "cargo clippy --all-targets -- -D warnings"
+fmt = "cargo fmt"
+```
+
+- crate の依存は `Cargo.toml` (`pixi run cargo add <crate>`)、道具は `pixi.toml` (`pixi add`) に書く。`Cargo.lock` と `pixi.lock` は両方コミットする。
+- cargo の追加コマンドは conda-forge から入れる: `cargo-nextest` (テスト)、`cargo-llvm-cov` (カバレッジ)、`cargo-audit` / `cargo-deny` (依存の点検)、`sccache` (ビルドのキャッシュ)。
+- エディタの補完には `rust-analyzer` と `rust-src` を同じ環境に入れ、`pixi shell` の中からエディタを開く。
+- `.gitignore` には `/target` と `.pixi/*` を入れる (`pixi init` と `cargo init` が書き足す)。
+
+### Python から呼ぶ拡張 (PyO3)
+
+```bash
+pixi add rust maturin python pip
+pixi run maturin init -b pyo3 --name <module> .
+pixi run maturin develop      # ビルドして pixi 環境へ editable で入れる
+```
+
+Rust 側を変えたら `maturin develop` をやり直す。最適化したビルドは `--release` を付ける。
 
 ## PyPI パッケージの no-build-isolation
 

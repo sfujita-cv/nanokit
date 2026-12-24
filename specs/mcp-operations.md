@@ -1,7 +1,7 @@
 # MCP 運用 runbook
 
 常駐 HTTP シングルトン MCP の起動・登録・認証・トラブルシュートの詳細。
-原則は `claude/CLAUDE.md` の「MCP 運用」節にあり、ここは構成表と故障時に開く手順書。
+原則は `claude/AGENTS.md` の「MCP 運用」節にあり、ここは構成表と故障時に開く手順書。
 
 いずれも Claude Code と Codex が 1 プロセスを共有する常駐 HTTP サーバ。bind は `127.0.0.1`
 のみ、認証なし (ローカル専用)。起動は `settings.json` の SessionStart hook +
@@ -21,6 +21,7 @@
 `~/.codex/config.toml` は dotter 管理外の state)。登録先はサービスで分ける。
 
 - **`scrapling` / `zotero` / `deepwiki` / `exa`** — `agent-config-sync` が入っている CLI すべて (Claude Code / Codex / Antigravity の user scope) へ登録する。Antigravity では `~/.gemini/config/hooks.json` の SessionStart hook が zotero / scrapling / workspace-personal / workspace-work を起動する (claude-settings の frogiraffe などが使う)。`deepwiki` と `exa` はリモート HTTP MCP でキー不要、常駐プロセスを持たない。
+- **`tripo`** — Tripo Studio の 3D 生成 (`https://msapi.tripo3d.ai/mcp`)。`agent-config-sync` が Claude Code・Codex・Antigravity の user scope へ登録する。契約中の Studio クレジットを使い、API キーは要らない。認可はクライアントごとに 1 回ずつ行う (Claude Code は `/mcp` で tripo を選んで Authenticate、Codex は `codex mcp login tripo`)。認可は 30 日もち、使い続ければ延びる。
 - **`moneyforward`** — マネーフォワード ME の家計・資産を読むだけの MCP。実体は自宅の Proxmox の LXC 215 にあり、`ssh moneyforward` で起動する stdio サーバー (鍵はこのサーバーしか起動できない)。`agent-config-sync` が各 CLI の user scope へ登録するが、`~/.ssh/moneyforward_ed25519` がある Mac だけに限る。CT の作り方と鍵は frogiraffe の `homelab/ct/moneyforward/`。
 - **`blender`** — Blender のあるホストでは `agent-config-sync` が Claude Code・Codex・Antigravity に同じ stdio サーバーを登録する。各クライアントは pixi 経由で起動し、開いている Blender のアドオンに `127.0.0.1:9876` で接続する。
 - **`workspace-*`** — Claude 個人アカウントの user scope のみ。Codex と Antigravity の user scope へは入れない (認証境界は claude-settings の project adapter が維持する)。
@@ -153,6 +154,8 @@ codex mcp get scrapling               # → transport: streamable_http
 スケジューリングの核心)。OAuth クライアントは3つとも共通 (`claude-google-oauth`)、creds dir と
 USER_GOOGLE_EMAIL だけが異なる。`workspace` は Claude Code の予約名なので個人側は
 `workspace-personal`。
+
+**読み込むサービス**: 3 つのランチャはどれも `--tools gmail calendar drive docs sheets tasks` で起動し、使っていない Chat・Contacts・Forms・Slides・Apps Script・Search のツールを登録しない。登録したツールはすべてのセッションの文脈に名前が載るためで、過去の会話ログで使われたのがほぼこの 6 サービスだけだった。ほかのサービスが要るときは、3 つのランチャの `--tools` に足して `stop` → `start` する。
 
 **責務分担**: クライアント (HDT / uSonar / Lagoon / personal …) ごとの振り分け —
 direnv `.envrc`・per-client `.mcp.json`・Team アカウントの `CLAUDE_CONFIG_DIR` 隔離

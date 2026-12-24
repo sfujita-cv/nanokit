@@ -188,6 +188,12 @@
       height: auto;
       max-width: 100%;
     }
+    /* 音声の要約。scripts/report_audio.py が TL;DR の下の印の間に書き込む */
+    .audio-summary { margin: 28px 0; display: flex; flex-direction: column; gap: 8px; }
+    .audio-summary audio { width: 100%; max-width: 560px; color-scheme: light dark; }
+    .audio-summary .lbl { font-size: 12px; letter-spacing: .12em; color: var(--muted); }
+    .audio-summary .cap { font-size: 14px; line-height: 1.7; }
+    @media print { .audio-summary { display: none !important; } }
     @media print {
       .diagram-scroll img { width: 100%; height: auto; }
     }
@@ -252,6 +258,10 @@
           このレポートは X の暫定実装であり、Y の最終判断ではない。
         </div>
       </section>
+
+      <!-- 音声の要約。仕上げで scripts/report_audio.py が下の印の間に再生欄を書き込む。手で書かない (SKILL.md「音声の要約」) -->
+      <!-- report-audio:start -->
+      <!-- report-audio:end -->
 
       <!-- ===================== 対象の 1 分要約 ===================== -->
       <section id="summary">

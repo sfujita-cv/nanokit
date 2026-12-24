@@ -113,16 +113,6 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/scripts/karpathy-reminder.sh",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "matcher": "Bash",
         "hooks": [
           {
@@ -136,16 +126,6 @@
     "PostToolUse": [
       {
         "matcher": "Write|Edit|MultiEdit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/scripts/vision-reminder.sh",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "mcp__claude-in-chrome__navigate|mcp__playwright__browser_navigate",
         "hooks": [
           {
             "type": "command",

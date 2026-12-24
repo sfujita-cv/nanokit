@@ -10,7 +10,7 @@ does: `orca worktree ps` lists each workspace with its agents.
 
 PreToolUse hook (matcher: Bash). The command is tokenized like a shell would
 (quotes, heredoc bodies and operators respected), and each simple command is
-checked on its own. `--detect` reuses the same parsing for vision-reminder.sh. A call that opens a page without --worktree (goto: without
+checked on its own. A call that opens a page without --worktree (goto: without
 --page or --worktree) exits 2, which blocks it and shows stderr to the model
 with the exact --worktree to add. Outside an Orca agent session, on unparsable
 input, or for --help, it exits 0.
@@ -167,18 +167,7 @@ def lookup_workspace(session_id: str) -> str | None:
     return None
 
 
-def detect() -> int:
-    """--detect: exit 0 when the Bash payload opens or navigates an Orca page (used by vision-reminder.sh)."""
-    try:
-        cmd = json.load(sys.stdin).get("tool_input", {}).get("command") or ""
-        return 0 if any(page_call(c) for c in simple_commands(cmd)) else 1
-    except (ValueError, AttributeError):
-        return 1
-
-
 def main() -> int:
-    if sys.argv[1:] == ["--detect"]:
-        return detect()
     session_id = os.environ.get("ORCA_AGENT_SESSION_ID")
     if not session_id:
         return 0
