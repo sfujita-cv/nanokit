@@ -34,7 +34,7 @@ import sys
 from datetime import UTC, datetime
 
 TIMEOUT_S = 8
-RECENT_S = 600
+RECENT_S = 300
 PREFIX_WORDS = {"if", "then", "else", "elif", "do", "while", "until", "time", "!", "env", "command", "exec", "nohup"}
 OPERATORS = {";", "&&", "||", "|", "&", "(", ")", "{", "}", ";;"}
 VALUE_FLAGS = {"-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
