@@ -13,8 +13,9 @@ it runs `gh pr checks` and blocks (exit 2, reason on stderr) when:
 
 - a check is pending, failed or cancelled;
 - no check is reported yet, but a workflow run for the head commit is queued
-  or running, or the repository has workflows and the pull request was
+  or running, or the repository has active workflows and the pull request was
   created or last committed to less than RECENT_S ago (checks not registered);
+  workflows that are turned off do not count, as no check will ever come;
 - the same command line pushes before merging (the checks seen now belong to
   the old head);
 - the lookup fails (merging needs gh and the network anyway).
@@ -151,7 +152,8 @@ def check_pull_request(selector: str, repo: str, cwd: str) -> str | None:
         runs = gh(["run", "list", "-R", owner_repo, "--commit", pr["headRefOid"], "--json", "status"], cwd)
         if runs.returncode == 0:
             runs_active = any(r.get("status") != "completed" for r in json.loads(runs.stdout or "[]"))
-        wf = gh(["api", f"repos/{owner_repo}/actions/workflows", "--jq", ".total_count"], cwd)
+        active = '[.workflows[] | select(.state == "active")] | length'
+        wf = gh(["api", f"repos/{owner_repo}/actions/workflows?per_page=100", "--jq", active], cwd)
         has_workflows = wf.returncode != 0 or wf.stdout.strip() not in ("", "0")
         stamps = [pr["createdAt"]] + [c.get("committedDate", "") for c in pr.get("commits", [])[-1:]]
         age_s = min(seconds_since(s) for s in stamps if s)
