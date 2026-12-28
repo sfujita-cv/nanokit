@@ -20,6 +20,11 @@ it runs `gh pr checks` and blocks (exit 2, reason on stderr) when:
   the old head);
 - the lookup fails (merging needs gh and the network anyway).
 
+The lookups use the account the merge will use: a GH_CONFIG_DIR set in the
+command (`GH_CONFIG_DIR=... gh pr merge`, or `export GH_CONFIG_DIR=...` before
+it) replaces the one of this process, which cannot see the private
+repositories of another account.
+
 Anything else, including commands without a merge, exits 0.
 """
 
@@ -35,6 +40,8 @@ from datetime import UTC, datetime
 
 TIMEOUT_S = 8
 RECENT_S = 300
+ACCOUNT_VAR = "GH_CONFIG_DIR"
+ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)", re.DOTALL)
 PREFIX_WORDS = {"if", "then", "else", "elif", "do", "while", "until", "time", "!", "env", "command", "exec", "nohup"}
 OPERATORS = {";", "&&", "||", "|", "&", "(", ")", "{", "}", ";;"}
 VALUE_FLAGS = {"-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
@@ -57,8 +64,11 @@ def strip_heredoc_bodies(cmd: str) -> str:
     return "\n".join(out)
 
 
-def simple_commands(cmd: str) -> list[list[str]]:
-    """Split a shell command line into simple commands (lists of words)."""
+def simple_commands(cmd: str) -> list[tuple[dict[str, str], list[str]]]:
+    """Split a shell command line into simple commands: (variables assigned in front, words).
+
+    The words are empty for a command that only assigns variables.
+    """
     lex = shlex.shlex(strip_heredoc_bodies(cmd).replace("\n", " ; "), posix=True, punctuation_chars=";&|(){}")
     lex.whitespace_split = True
     commands, current = [], []
@@ -73,11 +83,50 @@ def simple_commands(cmd: str) -> list[list[str]]:
         commands.append(current)
     out = []
     for words in commands:
-        while words and (words[0] in PREFIX_WORDS or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[0])):
+        assigned: dict[str, str] = {}
+        while words:
+            m = ASSIGNMENT.fullmatch(words[0])
+            if m:
+                assigned[m.group(1)] = m.group(2)
+            elif words[0] not in PREFIX_WORDS:
+                break
             words = words[1:]
-        if words:
-            out.append(words)
+        if words or assigned:
+            out.append((assigned, words))
     return out
+
+
+class Account:
+    """GH_CONFIG_DIR as the shell sees it while the command line runs."""
+
+    def __init__(self) -> None:
+        self.value = os.environ.get(ACCOUNT_VAR)
+        self.exported = self.value is not None
+
+    def follow(self, assigned: dict[str, str], words: list[str]) -> None:
+        """Apply a plain assignment, `export` or `unset`. Other commands change nothing."""
+        if not words:
+            self.value = assigned.get(ACCOUNT_VAR, self.value)
+        elif words[0] == "export":
+            for w in words[1:]:
+                name, _, value = w.partition("=")
+                if name == ACCOUNT_VAR:
+                    self.exported = True
+                    if "=" in w:
+                        self.value = value
+        elif words[0] == "unset" and ACCOUNT_VAR in words[1:]:
+            self.value, self.exported = None, False
+
+    def env_for(self, assigned: dict[str, str]) -> dict[str, str]:
+        """Environment of a command with these variables in front. ValueError when the value cannot be read."""
+        env = {k: v for k, v in os.environ.items() if k != ACCOUNT_VAR}
+        value = assigned.get(ACCOUNT_VAR, self.value if self.exported else None)
+        if value is not None:
+            value = os.path.expanduser(os.path.expandvars(value))
+            if "$" in value or "`" in value:
+                raise ValueError(f"{ACCOUNT_VAR} の値を読み取れませんでした。絶対 path で書いてください。")
+            env[ACCOUNT_VAR] = value
+        return env
 
 
 def merge_target(words: list[str]) -> tuple[str, str] | None:
@@ -108,8 +157,8 @@ def merge_target(words: list[str]) -> tuple[str, str] | None:
     return None
 
 
-def gh(args: list[str], cwd: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["gh", *args], cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT_S)
+def gh(args: list[str], cwd: str, env: dict[str, str]) -> subprocess.CompletedProcess:
+    return subprocess.run(["gh", *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT_S)
 
 
 def seconds_since(stamp: str) -> float:
@@ -131,16 +180,16 @@ def decide(checks: list[dict], runs_active: bool, has_workflows: bool, age_s: fl
     return None
 
 
-def check_pull_request(selector: str, repo: str, cwd: str) -> str | None:
+def check_pull_request(selector: str, repo: str, cwd: str, env: dict[str, str]) -> str | None:
     """Reason to block the merge of one pull request, or None."""
     repo_args = ["-R", repo] if repo else []
     sel_args = [selector] if selector else []
-    view = gh(["pr", "view", *sel_args, *repo_args, "--json", "url,headRefOid,createdAt,commits"], cwd)
+    view = gh(["pr", "view", *sel_args, *repo_args, "--json", "url,headRefOid,createdAt,commits"], cwd, env)
     if view.returncode != 0:
         return f"PR の情報を取れませんでした: {view.stderr.strip()[:300]}"
     pr = json.loads(view.stdout)
     owner_repo = "/".join(pr["url"].split("/")[3:5])
-    res = gh(["pr", "checks", *sel_args, *repo_args, "--json", "name,bucket"], cwd)
+    res = gh(["pr", "checks", *sel_args, *repo_args, "--json", "name,bucket"], cwd, env)
     if res.stdout.strip().startswith("["):
         checks = json.loads(res.stdout)
     elif "no checks reported" in res.stderr:
@@ -149,11 +198,11 @@ def check_pull_request(selector: str, repo: str, cwd: str) -> str | None:
         return f"check の状態を取れませんでした: {res.stderr.strip()[:300]}"
     runs_active, has_workflows, age_s = False, False, float("inf")
     if not checks:
-        runs = gh(["run", "list", "-R", owner_repo, "--commit", pr["headRefOid"], "--json", "status"], cwd)
+        runs = gh(["run", "list", "-R", owner_repo, "--commit", pr["headRefOid"], "--json", "status"], cwd, env)
         if runs.returncode == 0:
             runs_active = any(r.get("status") != "completed" for r in json.loads(runs.stdout or "[]"))
         active = '[.workflows[] | select(.state == "active")] | length'
-        wf = gh(["api", f"repos/{owner_repo}/actions/workflows?per_page=100", "--jq", active], cwd)
+        wf = gh(["api", f"repos/{owner_repo}/actions/workflows?per_page=100", "--jq", active], cwd, env)
         has_workflows = wf.returncode != 0 or wf.stdout.strip() not in ("", "0")
         stamps = [pr["createdAt"]] + [c.get("committedDate", "") for c in pr.get("commits", [])[-1:]]
         age_s = min(seconds_since(s) for s in stamps if s)
@@ -179,7 +228,11 @@ def main() -> int:
             return 2
         return 0
     pushed = False
-    for words in commands:
+    account = Account()
+    for assigned, words in commands:
+        account.follow(assigned, words)
+        if not words:
+            continue
         if words[0] == "cd" and len(words) > 1:
             cwd = os.path.join(cwd, os.path.expanduser(words[1]))
             continue
@@ -194,7 +247,7 @@ def main() -> int:
             reason = "同じコマンドで push してから merge しようとしています。今見える check は push 前の head のものです。"
         else:
             try:
-                reason = check_pull_request(selector, repo, cwd)
+                reason = check_pull_request(selector, repo, cwd, account.env_for(assigned))
             except Exception as e:  # fail closed: merging needs gh and the network anyway
                 reason = f"check の確認に失敗しました: {e}"
         if reason:
